@@ -1,0 +1,27 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 启动页主题（全屏）- 仅保留兼容属性，避免报错 -->
+    <style name="AppTheme.Finance.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- 引用colors.xml中的颜色，统一管理 -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        <!-- 仅保留低版本兼容的全屏属性（无报错） -->
+        <item name="android:windowFullscreen">true</item>
+        <!-- 移除废弃的windowDecorFitsSystemWindows，改用代码实现全屏/导航栏隐藏 -->
+    </style>
+
+    <!-- 应用主主题 - 稳定兼容所有版本 -->
+    <style name="AppTheme.Finance.Main" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        <item name="colorSecondary">@color/colorSecondary</item>
+        <item name="colorSecondaryVariant">@color/colorSecondaryVariant</item>
+        <item name="colorOnSecondary">@color/colorOnSecondary</item>
+        <!-- 状态栏颜色适配（仅高版本生效，无报错） -->
+        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
+    </style>
+
+    <!-- 兼容夜间模式的基础主题（兜底，避免引用报错） -->
+    <style name="Theme.Finance" parent="AppTheme.Finance.Main" />
+</resources>

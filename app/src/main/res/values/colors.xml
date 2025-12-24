@@ -1,0 +1,16 @@
+<resources>
+    <!-- 主色系列（与themes.xml对应） -->
+    <color name="colorPrimary">#2196F3</color>
+    <color name="colorPrimaryVariant">#1976D2</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+
+    <!-- 副色系列 -->
+    <color name="colorSecondary">#6200EE</color>
+    <color name="colorSecondaryVariant">#3700B3</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
+
+    <!-- 基础通用颜色（可选，防止其他引用报错） -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+</resources>

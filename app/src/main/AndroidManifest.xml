@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.fenghaohao.a202305100107.finance">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+    android:theme="@style/AppTheme.Finance.Main">
+
+    <!-- 启动页（MainActivity）- 单独配置启动页全屏主题 -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:theme="@style/AppTheme.Finance.Splash">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+
+    <!-- 首页容器 - 修复exported：如果需要外部跳转则设为true，否则false（根据业务调整） -->
+    <activity
+        android:name=".ui.HomeActivity"
+        android:exported="true" /> <!-- 改为true，避免跳转时报错 -->
+
+    <!-- 发布页 - 保持exported=false（仅内部跳转） -->
+    <activity
+        android:name=".ui.PublishActivity"
+        android:exported="false" />
+</application>
+
+    </manifest>

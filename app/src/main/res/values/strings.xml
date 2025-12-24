@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">校园二手交易平台</string>
+    <string name="splash_student_info">202305100107 冯浩浩 - 校园二手交易平台</string>
+    <string name="splash_btn_enter">进入首页</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_message">消息</string>
+    <string name="nav_mine">我的</string>
+    <string name="home_title">校园二手交易平台 - 首页</string>
+    <string name="message_title">消息中心 - 暂无消息</string>
+    <string name="mine_title">我的 - 请先登录</string>
+    <string name="publish_title">发布商品/失物</string>
+    <string name="home_label">首页</string>
+    <string name="message_label">消息</string>
+    <string name="mine_label">我的</string>
+    <string name="publish_label">发布</string>
+    <string name="second_fragment_label">第二个页面</string>
+    <string name="next">下一页</string>
+    <string name="lorem_ipsum">这是测试文本内容，可根据需求修改</string>
+    <string name="previous">上一页</string>
+    <string name="action_settings">设置</string>
+
+</resources>

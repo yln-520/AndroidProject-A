@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.fenghaohao.a202305100107.finance.ui.home.HomeFragment"
+    android:label="首页" />
+
+    <!-- 消息Fragment（匹配实际包路径） -->
+    <fragment
+        android:id="@+id/messageFragment"
+        android:name="com.fenghaohao.a202305100107.finance.ui.message.MessageFragment"
+    android:label="消息" />
+
+    <!-- 我的Fragment（匹配实际包路径） -->
+    <fragment
+        android:id="@+id/mineFragment"
+        android:name="com.fenghaohao.a202305100107.finance.ui.mine.MineFragment"
+    android:label="我的" />
+
+</navigation>
