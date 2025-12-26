@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">校园二手交易平台</string>
-    <string name="splash_student_info">202305100107 冯浩浩 - 校园二手交易平台</string>
+    <string name="splash_student_info">202305100107\n      冯浩浩 \n 校园二手交易平台</string>
     <string name="splash_btn_enter">进入首页</string>
     <string name="nav_home">首页</string>
     <string name="nav_message">消息</string>
@@ -18,5 +18,5 @@
     <string name="lorem_ipsum">这是测试文本内容，可根据需求修改</string>
     <string name="previous">上一页</string>
     <string name="action_settings">设置</string>
-
+    <string name="logo_desc">应用LOGO</string>
 </resources>

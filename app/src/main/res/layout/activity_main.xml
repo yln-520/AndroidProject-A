@@ -1,43 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"> <!-- 补充app命名空间 -->
 
-    <LinearLayout
+    <!-- FrameLayout：视频背景 + 内容层 -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
+        android:layout_height="match_parent">
 
-    android:background="#5C6BC0">
+        <!-- 背景视频 -->
+        <VideoView
+            android:id="@+id/vvBackground"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
 
+        <!-- 内容层：垂直布局（LOGO + 按钮在上，信息在最底部） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="@null">
 
-    <ImageView
-        android:layout_width="120dp"
-        android:layout_height="120dp"
-        android:src="@mipmap/ic_launcher"
-        android:contentDescription="LOGO" />
+            <!-- 顶部区域：LOGO + 进入首页按钮 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginTop="40dp">
 
-    <TextView
-        android:id="@+id/tvStudentInfo"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="@string/splash_student_info"
+                <!-- 顶部LOGO（水平居中） -->
+                <ImageView
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
+                    android:src="@drawable/logo"
+                    android:contentDescription="@string/logo_desc"
+                    android:scaleType="centerCrop"
+                    android:layout_gravity="center_horizontal" />
 
-    android:textColor="#FFFFFF"
-    android:textSize="18sp" />
+                <!-- 进入首页按钮（LOGO正下方） -->
+                <Button
+                    android:id="@+id/btnEnter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                android:backgroundTint="#FFFFFF"
+                android:text="@string/splash_btn_enter"
+                android:textColor="#5C6BC0"
+                android:paddingHorizontal="40dp"
+                android:paddingVertical="10dp" />
 
-    <Button
-        android:id="@+id/btnEnter"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="30dp"
+            </LinearLayout>
 
-    android:backgroundTint="#FFFFFF"
-    android:text="@string/splash_btn_enter"
+            <!-- 占位空间：挤压信息到底部 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
-    android:textColor="#5C6BC0" />
+            <!-- 底部信息区（填满白色区域） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="#FFFFFF"
+            android:paddingVertical="20dp">
 
-</LinearLayout>
+            <!-- 个人信息文本 -->
+            <TextView
+                android:id="@+id/tvStudentInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/splash_student_info"
+                android:textColor="#1E88E5"
+                android:textSize="22sp"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+</FrameLayout>
     </layout>

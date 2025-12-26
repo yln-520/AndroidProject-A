@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.fenghaohao.a202305100107.finance">
 
+    <!-- 网络权限 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    
+    <!-- 位置权限 -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    
+    <!-- 存储权限 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" 
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    
+    <!-- 相机权限 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    
+    <!-- 高德地图Key -->
+    <meta-data
+        android:name="com.amap.api.v2.apikey"
+        android:value="YOUR_AMAP_API_KEY" />
+
     <application
+        android:name=".FinanceApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-    android:theme="@style/AppTheme.Finance.Main">
+        android:theme="@style/AppTheme.Finance.Main">
 
     <!-- 启动页（MainActivity）- 单独配置启动页全屏主题 -->
     <activity
@@ -29,6 +54,31 @@
     <!-- 发布页 - 保持exported=false（仅内部跳转） -->
     <activity
         android:name=".ui.PublishActivity"
+        android:exported="false" />
+    
+    <!-- 登录页 -->
+    <activity
+        android:name=".ui.auth.LoginActivity"
+        android:exported="false" />
+    
+    <!-- 注册页 -->
+    <activity
+        android:name=".ui.auth.RegisterActivity"
+        android:exported="false" />
+    
+    <!-- 商品详情页 -->
+    <activity
+        android:name=".ui.detail.ItemDetailActivity"
+        android:exported="false" />
+    
+    <!-- 聊天页 -->
+    <activity
+        android:name=".ui.chat.ChatActivity"
+        android:exported="false" />
+    
+    <!-- 地图页 -->
+    <activity
+        android:name=".ui.map.MapActivity"
         android:exported="false" />
 </application>
 
