@@ -19,4 +19,14 @@
     <string name="previous">上一页</string>
     <string name="action_settings">设置</string>
     <string name="logo_desc">应用LOGO</string>
+    <string name="avatar_desc">头像</string>
+    <string name="unlogin">未登录</string>
+    <string name="login_register">登录/注册</string>
+    <string name="my_publish">我的发布</string>
+    <string name="my_publish_desc">我的发布</string>
+    <string name="more_desc">更多</string>
+    <string name="my_favorite">我的收藏</string>
+    <string name="my_favorite_desc">我的收藏</string>
+    <string name="setting">设置</string>
+    <string name="setting_desc">设置</string>
 </resources>

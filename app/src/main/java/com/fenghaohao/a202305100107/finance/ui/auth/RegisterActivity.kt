@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 
 class RegisterActivity : AppCompatActivity() {
     private lateinit var binding: ActivityRegisterBinding
+    private val tokenManager = TokenManager.getInstance(this)
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +79,21 @@ class RegisterActivity : AppCompatActivity() {
                 
                 if (response.isSuccessful) {
                     response.body()?.let { authResponse ->
-                        TokenManager.getInstance(this@RegisterActivity).saveToken(authResponse.token)
+                        tokenManager.saveToken(authResponse.token)
+                        authResponse.refreshToken?.let {
+                            tokenManager.saveRefreshToken(it)
+                        }
+                        
+                        // 保存用户信息
+                        tokenManager.saveUserInfo(
+                            userId = authResponse.user.id,
+                            username = authResponse.user.username,
+                            email = authResponse.user.email,
+                            phone = authResponse.user.phone,
+                            studentId = authResponse.user.studentId,
+                            avatar = authResponse.user.avatar
+                        )
+                        
                         Toast.makeText(this@RegisterActivity, "注册成功", Toast.LENGTH_SHORT).show()
                         startActivity(Intent(this@RegisterActivity, HomeActivity::class.java))
                         finish()
@@ -86,17 +101,17 @@ class RegisterActivity : AppCompatActivity() {
                     }
                 } else {
                     // 网络请求失败，使用模拟注册
-                    handleMockRegister(username, password)
+                    handleMockRegister(username, password, email, studentId)
                 }
             } catch (e: java.net.UnknownHostException) {
                 e.printStackTrace()
-                handleMockRegister(username, password)
+                handleMockRegister(username, password, email, studentId)
             } catch (e: java.net.ConnectException) {
                 e.printStackTrace()
-                handleMockRegister(username, password)
+                handleMockRegister(username, password, email, studentId)
             } catch (e: Exception) {
                 e.printStackTrace()
-                handleMockRegister(username, password)
+                handleMockRegister(username, password, email, studentId)
             } finally {
                 binding.btnRegister.isEnabled = true
                 binding.progressBar.visibility = android.view.View.GONE
@@ -104,11 +119,21 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
     
-    private fun handleMockRegister(username: String, password: String) {
+    private fun handleMockRegister(username: String, password: String, email: String = "", studentId: String = "") {
         // 模拟注册逻辑（用于演示）
         if (username.isNotEmpty() && password.isNotEmpty()) {
             val mockToken = "mock_token_${System.currentTimeMillis()}"
-            TokenManager.getInstance(this).saveToken(mockToken)
+            tokenManager.saveToken(mockToken)
+            
+            // 保存模拟用户信息
+            tokenManager.saveUserInfo(
+                userId = "mock_${System.currentTimeMillis()}",
+                username = username,
+                email = if (email.isNotEmpty()) email else "$username@example.com",
+                phone = null,
+                studentId = if (studentId.isNotEmpty()) studentId else if (username.contains("2023")) username else null,
+                avatar = null
+            )
             
             Toast.makeText(this, "注册成功（演示模式）", Toast.LENGTH_SHORT).show()
             startActivity(Intent(this, HomeActivity::class.java))

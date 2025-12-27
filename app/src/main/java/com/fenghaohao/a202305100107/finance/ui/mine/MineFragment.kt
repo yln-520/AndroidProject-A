@@ -1,5 +1,6 @@
 package com.fenghaohao.a202305100107.finance.ui.mine
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -7,13 +8,14 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.fenghaohao.a202305100107.finance.databinding.FragmentMineBinding
-import com.fenghaohao.a202305100107.finance.model.User
+import com.fenghaohao.a202305100107.finance.ui.auth.LoginActivity
+import com.fenghaohao.a202305100107.finance.utils.TokenManager
 
 class MineFragment : Fragment() {
     private var _binding: FragmentMineBinding? = null
     private val binding get() = _binding!!
     
-    private var currentUser: User? = null
+    private lateinit var tokenManager: TokenManager
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -28,91 +30,97 @@ class MineFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         
         try {
+            tokenManager = TokenManager.getInstance(requireContext())
             setupViews()
             loadUserInfo()
         } catch (e: Exception) {
             e.printStackTrace()
+            Toast.makeText(requireContext(), "初始化失败: ${e.message}", Toast.LENGTH_SHORT).show()
         }
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        // 每次显示Fragment时刷新用户信息
+        loadUserInfo()
     }
 
     private fun setupViews() {
+        // 设置登录/退出按钮点击事件
         binding.btnLogin.setOnClickListener {
-            try {
-                // TODO: 实现登录/注册功能
-                // 模拟登录
-                currentUser = User(
-                    id = "1",
-                    name = "冯浩浩",
-                    studentId = "202305100107",
-                    phone = "13800138000",
-                    email = "student@example.com"
-                )
-                loadUserInfo()
-                Toast.makeText(requireContext(), "登录成功", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            handleLoginButtonClick()
         }
 
+        // 我的发布
         binding.menuMyItems.setOnClickListener {
-            try {
-                val intent = android.content.Intent(requireContext(), 
-                    com.fenghaohao.a202305100107.finance.ui.mine.MyItemsActivity::class.java)
+            if (tokenManager.isLoggedIn()) {
+                try {
+                    val intent = Intent(requireContext(), MyItemsActivity::class.java)
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    Toast.makeText(requireContext(), "打开失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                Toast.makeText(requireContext(), "请先登录", Toast.LENGTH_SHORT).show()
+                val intent = Intent(requireContext(), LoginActivity::class.java)
                 startActivity(intent)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                android.widget.Toast.makeText(requireContext(), "打开失败: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
 
-        binding.menuSettings.setOnClickListener {
-            try {
-                // TODO: 实现设置页面
-                Toast.makeText(requireContext(), "设置", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                e.printStackTrace()
+        // 我的收藏
+        binding.menuFavorites.setOnClickListener {
+            if (tokenManager.isLoggedIn()) {
+                Toast.makeText(requireContext(), "我的收藏功能开发中", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(requireContext(), "请先登录", Toast.LENGTH_SHORT).show()
+                val intent = Intent(requireContext(), LoginActivity::class.java)
+                startActivity(intent)
             }
+        }
+
+        // 设置
+        binding.menuSettings.setOnClickListener {
+            Toast.makeText(requireContext(), "设置功能开发中", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun handleLoginButtonClick() {
+        if (tokenManager.isLoggedIn()) {
+            // 退出登录
+            tokenManager.clearTokens()
+            tokenManager.clearUserInfo()
+            loadUserInfo()
+            Toast.makeText(requireContext(), "已退出登录", Toast.LENGTH_SHORT).show()
+        } else {
+            // 跳转到登录页
+            val intent = Intent(requireContext(), LoginActivity::class.java)
+            startActivity(intent)
         }
     }
 
     private fun loadUserInfo() {
         try {
-            if (currentUser != null) {
-                binding.tvUserName.text = currentUser!!.name
-                binding.tvStudentId.text = "学号: ${currentUser!!.studentId}"
+            if (tokenManager.isLoggedIn()) {
+                val userInfo = tokenManager.getUserInfo()
+                val username = userInfo["username"] ?: "用户"
+                val studentId = userInfo["student_id"]
+                
+                binding.tvUserName.text = username
+                binding.tvStudentId.text = if (studentId != null) "学号: $studentId" else ""
                 binding.btnLogin.text = "退出登录"
-                binding.btnLogin.setOnClickListener {
-                    try {
-                        currentUser = null
-                        loadUserInfo()
-                        Toast.makeText(requireContext(), "已退出登录", Toast.LENGTH_SHORT).show()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
+                
+                // 如果有头像URL，可以加载头像（这里暂时使用默认图标）
+                // TODO: 使用图片加载库加载头像
             } else {
                 binding.tvUserName.text = "未登录"
-                binding.tvStudentId.text = ""
+                binding.tvStudentId.text = "点击下方按钮登录"
                 binding.btnLogin.text = "登录/注册"
-                binding.btnLogin.setOnClickListener {
-                    try {
-                        // 重新设置登录点击事件
-                        currentUser = User(
-                            id = "1",
-                            name = "冯浩浩",
-                            studentId = "202305100107",
-                            phone = "13800138000",
-                            email = "student@example.com"
-                        )
-                        loadUserInfo()
-                        Toast.makeText(requireContext(), "登录成功", Toast.LENGTH_SHORT).show()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            binding.tvUserName.text = "加载失败"
+            binding.tvStudentId.text = ""
         }
     }
 
