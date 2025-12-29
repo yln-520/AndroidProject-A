@@ -113,8 +113,17 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|start"
             android:layout_margin="16dp"
-            android:text="联系卖家"
+            android:text="@string/contact_seller"
             app:icon="@android:drawable/ic_dialog_email" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/btnLocation"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center"
+            android:layout_margin="16dp"
+            android:text="@string/view_location"
+            app:icon="@android:drawable/ic_menu_view" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </layout>
