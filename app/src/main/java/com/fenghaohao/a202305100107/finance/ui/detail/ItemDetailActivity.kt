@@ -7,23 +7,24 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.fenghaohao.a202305100107.finance.R
-import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
-import com.fenghaohao.a202305100107.finance.data.local.dao.FavoriteDao
+import com.fenghaohao.a202305100107.finance.data.local.dao.FavoriteDaoNew
 import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
 import com.fenghaohao.a202305100107.finance.databinding.ActivityItemDetailBinding
-import kotlinx.coroutines.flow.first
 import com.fenghaohao.a202305100107.finance.ui.map.ItemLocationActivity
 import kotlinx.coroutines.launch
 import android.content.Intent
 import com.fenghaohao.a202305100107.finance.utils.NetworkUtils
 import com.fenghaohao.a202305100107.finance.data.network.MockDataProvider
+import com.fenghaohao.a202305100107.finance.utils.TokenManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class ItemDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityItemDetailBinding
-    private lateinit var favoriteDao: FavoriteDao
+    private lateinit var favoriteDao: FavoriteDaoNew
     private var itemId: String? = null
     private var isFavorite: Boolean = false
-    private var currentItem: com.fenghaohao.a202305100107.finance.data.model.ItemResponse? = null
+    private var currentItem: com.fenghaohao.a202305100107.finance.data.model.ApiItemResponse? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 强制关闭系统ActionBar（兜底方案，防止主题配置不生效）
@@ -41,7 +42,7 @@ class ItemDetailActivity : AppCompatActivity() {
             return
         }
 
-        favoriteDao = AppDatabase.getDatabase(this).favoriteDao()
+        favoriteDao = FavoriteDaoNew(this)
 
         setupToolbar()
         setupViews()
@@ -68,8 +69,17 @@ class ItemDetailActivity : AppCompatActivity() {
         }
 
         binding.btnContact.setOnClickListener {
-            // TODO: 打开聊天界面或拨打电话
-            Toast.makeText(this, getString(R.string.contact_seller), Toast.LENGTH_SHORT).show()
+            // 打开聊天界面
+            currentItem?.let { item ->
+                val receiverId = item.publisher.id
+                val intent = Intent(this, com.fenghaohao.a202305100107.finance.ui.chat.ChatActivity::class.java)
+                intent.putExtra("receiver_id", receiverId)
+                intent.putExtra("receiver_name", item.publisher.username)
+                intent.putExtra("item_id", item.id)
+                startActivity(intent)
+            } ?: run {
+                Toast.makeText(this, "无法获取卖家信息", Toast.LENGTH_SHORT).show()
+            }
         }
 
         binding.btnLocation.setOnClickListener {
@@ -118,19 +128,19 @@ class ItemDetailActivity : AppCompatActivity() {
             val mockItem = MockDataProvider.getMockItemDetail(itemId)
             displayItem(mockItem)
             checkFavorite()
-            Toast.makeText(this, "使用离线数据展示", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "当前网络不可用", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, "数据加载失败", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun displayItem(item: com.fenghaohao.a202305100107.finance.data.model.ItemResponse) {
+    private fun displayItem(item: com.fenghaohao.a202305100107.finance.data.model.ApiItemResponse) {
         currentItem = item
-        binding.tvTitle.text = item.title ?: "无标题"
-        binding.tvDescription.text = item.description ?: "无描述"
-        binding.tvPublisher.text = "发布者: ${item.publisher?.username ?: "未知"}"
-        binding.tvContact.text = "联系方式: ${item.contact ?: "未提供"}"
+        binding.tvTitle.text = item.title
+        binding.tvDescription.text = item.description
+        binding.tvPublisher.text = "发布者: ${item.publisher.username}"
+        binding.tvContact.text = "联系方式: ${item.contact}"
         binding.tvLocation.text = item.location ?: "未提供位置"
 
         // 价格显示处理
@@ -142,7 +152,7 @@ class ItemDetailActivity : AppCompatActivity() {
         }
 
         // 加载图片（空安全处理）
-        if (!item.images.isNullOrEmpty()) {
+        if (item.images.isNotEmpty()) {
             Glide.with(this)
                 .load(item.images[0])
                 .placeholder(R.drawable.ic_launcher_background)
@@ -150,7 +160,7 @@ class ItemDetailActivity : AppCompatActivity() {
                 .into(binding.ivImage)
         }
 
-        isFavorite = item.isFavorite ?: false
+        isFavorite = item.isFavorite
         updateFavoriteButton()
     }
 
@@ -159,8 +169,8 @@ class ItemDetailActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val favorite = favoriteDao.getFavoriteByItemIdFlow(id).first()
-                isFavorite = favorite != null
+                val userId = TokenManager.getInstance(this@ItemDetailActivity).getUserInfo()["user_id"] ?: "current_user"
+                isFavorite = withContext(Dispatchers.IO) { favoriteDao.isFavorite(userId, id) }
                 updateFavoriteButton()
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -176,20 +186,17 @@ class ItemDetailActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
+                val userId = TokenManager.getInstance(this@ItemDetailActivity).getUserInfo()["user_id"] ?: "current_user"
                 if (isFavorite) {
                     // 取消收藏
-                    favoriteDao.deleteFavoriteByItemId(id)
-                    RetrofitClient.apiService.removeFavorite(id)
+                    withContext(Dispatchers.IO) { favoriteDao.deleteFavorite(userId, id) }
+                    try { RetrofitClient.apiService.removeFavorite(id) } catch (_: Exception) {}
                     isFavorite = false
                     Toast.makeText(this@ItemDetailActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
                 } else {
                     // 添加收藏
-                    val favorite = com.fenghaohao.a202305100107.finance.data.local.entity.FavoriteEntity(
-                        itemId = id,
-                        synced = false
-                    )
-                    favoriteDao.insertFavorite(favorite)
-                    RetrofitClient.apiService.addFavorite(id)
+                    withContext(Dispatchers.IO) { favoriteDao.insertFavorite(userId, id) }
+                    try { RetrofitClient.apiService.addFavorite(id) } catch (_: Exception) {}
                     isFavorite = true
                     Toast.makeText(this@ItemDetailActivity, "已添加收藏", Toast.LENGTH_SHORT).show()
                 }
@@ -215,7 +222,7 @@ class ItemDetailActivity : AppCompatActivity() {
         try {
             val intent = Intent(this, ItemLocationActivity::class.java)
             intent.putExtra("item_id", itemId ?: "")
-            intent.putExtra("item_title", item.title ?: "未知物品")
+            intent.putExtra("item_title", item.title)
             intent.putExtra("location_name", item.location ?: "未知位置")
             startActivity(intent)
         } catch (e: Exception) {

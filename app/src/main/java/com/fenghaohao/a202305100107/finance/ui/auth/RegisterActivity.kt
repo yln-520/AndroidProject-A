@@ -6,7 +6,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
-import com.fenghaohao.a202305100107.finance.data.model.RegisterRequest
+import com.fenghaohao.a202305100107.finance.data.model.ApiRegisterRequest
 import com.fenghaohao.a202305100107.finance.databinding.ActivityRegisterBinding
 import com.fenghaohao.a202305100107.finance.ui.HomeActivity
 import com.fenghaohao.a202305100107.finance.utils.TokenManager
@@ -69,7 +69,7 @@ class RegisterActivity : AppCompatActivity() {
         
         lifecycleScope.launch {
             try {
-                val request = RegisterRequest(
+                val request = ApiRegisterRequest(
                     username = username,
                     password = password,
                     email = if (email.isEmpty()) null else email,
@@ -80,18 +80,17 @@ class RegisterActivity : AppCompatActivity() {
                 if (response.isSuccessful) {
                     response.body()?.let { authResponse ->
                         tokenManager.saveToken(authResponse.token)
-                        authResponse.refreshToken?.let {
-                            tokenManager.saveRefreshToken(it)
-                        }
-                        
+                        authResponse.refreshToken?.let { tokenManager.saveRefreshToken(it) }
+
                         // 保存用户信息
+                        val user = authResponse.user
                         tokenManager.saveUserInfo(
-                            userId = authResponse.user.id,
-                            username = authResponse.user.username,
-                            email = authResponse.user.email,
-                            phone = authResponse.user.phone,
-                            studentId = authResponse.user.studentId,
-                            avatar = authResponse.user.avatar
+                            userId = user.id,
+                            username = user.username,
+                            email = user.email,
+                            phone = user.phone,
+                            studentId = user.studentId,
+                            avatar = user.avatar
                         )
                         
                         Toast.makeText(this@RegisterActivity, "注册成功", Toast.LENGTH_SHORT).show()

@@ -6,13 +6,17 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.fenghaohao.a202305100107.finance.R
 import com.fenghaohao.a202305100107.finance.adapter.ItemAdapter
 import com.fenghaohao.a202305100107.finance.databinding.FragmentHomeBinding
 import com.fenghaohao.a202305100107.finance.model.Item
 import com.fenghaohao.a202305100107.finance.ui.map.MapActivity
 import com.fenghaohao.a202305100107.finance.ui.PublishActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
@@ -62,7 +66,8 @@ class HomeFragment : Fragment() {
                 intent.putExtra("item_id", item.id)
                 startActivity(intent)
             }
-            binding.rvItems.layoutManager = LinearLayoutManager(requireContext())
+            // 使用瀑布流布局，2列
+            binding.rvItems.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
             binding.rvItems.adapter = adapter
         } catch (e: Exception) {
             e.printStackTrace()
@@ -166,82 +171,122 @@ class HomeFragment : Fragment() {
 
     private fun loadSampleData() {
         try {
-            // 加载示例数据
-            allItems.clear()
-            allItems.addAll(listOf(
-                Item(
-                    id = "1",
-                    title = "二手笔记本电脑",
-                    description = "9成新，配置良好，运行流畅，适合学习办公使用",
-                    price = 2500.0,
-                    type = Item.ItemType.PRODUCT,
-                    publisher = "张三",
-                    publishTime = System.currentTimeMillis() - 3600000,
-                    contact = "13800138000",
-                    location = "宿舍楼A座"
-                ),
-                Item(
-                    id = "2",
-                    title = "丢失的校园卡",
-                    description = "在图书馆附近丢失，卡号：202305100107，拾到请联系",
-                    price = null,
-                    type = Item.ItemType.LOST_FOUND,
-                    publisher = "李四",
-                    publishTime = System.currentTimeMillis() - 7200000,
-                    contact = "QQ: 123456789",
-                    location = "图书馆"
-                ),
-                Item(
-                    id = "3",
-                    title = "二手自行车",
-                    description = "7成新，功能正常，价格可议",
-                    price = 300.0,
-                    type = Item.ItemType.PRODUCT,
-                    publisher = "王五",
-                    publishTime = System.currentTimeMillis() - 10800000,
-                    contact = "微信: wangwu123",
-                    location = "教学楼"
-                ),
-                Item(
-                    id = "4",
-                    title = "寻找丢失的钥匙",
-                    description = "一串钥匙，包含宿舍钥匙和教室钥匙，拾到请归还",
-                    price = null,
-                    type = Item.ItemType.LOST_FOUND,
-                    publisher = "赵六",
-                    publishTime = System.currentTimeMillis() - 14400000,
-                    contact = "电话: 13900139000",
-                    location = "食堂"
-                ),
-                Item(
-                    id = "5",
-                    title = "篮球出售",
-                    description = "斯伯丁篮球，几乎全新，适合篮球爱好者",
-                    price = 150.0,
-                    type = Item.ItemType.PRODUCT,
-                    publisher = "钱七",
-                    publishTime = System.currentTimeMillis() - 18000000,
-                    contact = "微信: qianqi456",
-                    location = "体育馆"
-                ),
-                Item(
-                    id = "6",
-                    title = "实验报告模板",
-                    description = "物理实验报告模板，格式规范，可直接使用",
-                    price = 20.0,
-                    type = Item.ItemType.PRODUCT,
-                    publisher = "孙八",
-                    publishTime = System.currentTimeMillis() - 21600000,
-                    contact = "QQ: 87654321",
-                    location = "实验楼"
-                )
-            ))
-            // 确保adapter已初始化后再更新
-            if (::adapter.isInitialized) {
-                adapter.notifyDataSetChanged()
+            // 尝试从本地数据库加载数据
+            lifecycleScope.launch {
+                try {
+                    val itemDao = com.fenghaohao.a202305100107.finance.data.local.dao.ItemDaoNew(requireContext())
+                    val localItems = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        itemDao.getItems(page = 1, pageSize = 50)
+                    }
+                    
+                    if (localItems.isNotEmpty()) {
+                        // 转换为Item模型（ItemDaoNew返回的是data.model.Item，需要转换为model.Item）
+                        allItems.clear()
+                        allItems.addAll(localItems.map { dataItem ->
+                            Item(
+                                id = dataItem.id,
+                                title = dataItem.title,
+                                description = dataItem.description,
+                                price = dataItem.price,
+                                type = if (dataItem.type.name == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
+                                imageUrl = dataItem.images.firstOrNull(),
+                                publisher = dataItem.publisher.username,
+                                publishTime = dataItem.publishTime,
+                                contact = dataItem.contact,
+                                location = dataItem.location
+                            )
+                        })
+                        applyFilters()
+                    } else {
+                        // 如果没有本地数据，加载示例数据
+                        loadMockData()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    // 出错时加载示例数据
+                    loadMockData()
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            loadMockData()
+        }
+    }
+    
+    private fun loadMockData() {
+        // 加载示例数据
+        allItems.clear()
+        allItems.addAll(listOf(
+            Item(
+                id = "1",
+                title = "二手笔记本电脑",
+                description = "9成新，配置良好，运行流畅，适合学习办公使用",
+                price = 2500.0,
+                type = Item.ItemType.PRODUCT,
+                publisher = "张三",
+                publishTime = System.currentTimeMillis() - 3600000,
+                contact = "13800138000",
+                location = "宿舍楼A座"
+            ),
+            Item(
+                id = "2",
+                title = "丢失的校园卡",
+                description = "在图书馆附近丢失，卡号：202305100107，拾到请联系",
+                price = null,
+                type = Item.ItemType.LOST_FOUND,
+                publisher = "李四",
+                publishTime = System.currentTimeMillis() - 7200000,
+                contact = "QQ: 123456789",
+                location = "图书馆"
+            ),
+            Item(
+                id = "3",
+                title = "二手自行车",
+                description = "7成新，功能正常，价格可议",
+                price = 300.0,
+                type = Item.ItemType.PRODUCT,
+                publisher = "王五",
+                publishTime = System.currentTimeMillis() - 10800000,
+                contact = "微信: wangwu123",
+                location = "教学楼"
+            ),
+            Item(
+                id = "4",
+                title = "寻找丢失的钥匙",
+                description = "一串钥匙，包含宿舍钥匙和教室钥匙，拾到请归还",
+                price = null,
+                type = Item.ItemType.LOST_FOUND,
+                publisher = "赵六",
+                publishTime = System.currentTimeMillis() - 14400000,
+                contact = "电话: 13900139000",
+                location = "食堂"
+            ),
+            Item(
+                id = "5",
+                title = "篮球出售",
+                description = "斯伯丁篮球，几乎全新，适合篮球爱好者",
+                price = 150.0,
+                type = Item.ItemType.PRODUCT,
+                publisher = "钱七",
+                publishTime = System.currentTimeMillis() - 18000000,
+                contact = "微信: qianqi456",
+                location = "体育馆"
+            ),
+            Item(
+                id = "6",
+                title = "实验报告模板",
+                description = "物理实验报告模板，格式规范，可直接使用",
+                price = 20.0,
+                type = Item.ItemType.PRODUCT,
+                publisher = "孙八",
+                publishTime = System.currentTimeMillis() - 21600000,
+                contact = "QQ: 87654321",
+                location = "实验楼"
+            )
+        ))
+        // 确保adapter已初始化后再更新
+        if (::adapter.isInitialized) {
+            adapter.notifyDataSetChanged()
         }
     }
 

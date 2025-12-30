@@ -6,13 +6,14 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.fenghaohao.a202305100107.finance.R
 import com.fenghaohao.a202305100107.finance.model.Item
 import java.text.SimpleDateFormat
 import java.util.*
 
 /**
- * 商品/失物列表适配器
+ * 商品/失物列表适配器（瀑布流布局）
  */
 class ItemAdapter(
     private val items: List<Item>,
@@ -23,7 +24,7 @@ class ItemAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_product, parent, false)
+            .inflate(R.layout.item_product_staggered, parent, false)
         return ItemViewHolder(view)
     }
 
@@ -45,8 +46,22 @@ class ItemAdapter(
         fun bind(item: Item) {
             tvTitle.text = item.title
             tvDescription.text = item.description
+            // publisher是String类型，不是User对象
             tvPublisher.text = "发布者: ${item.publisher}"
             tvTime.text = dateFormat.format(Date(item.publishTime))
+            
+            // 加载图片 - 使用imageUrl字段（String?类型）
+            if (item.imageUrl != null && ivImage != null) {
+                ivImage.visibility = View.VISIBLE
+                Glide.with(itemView.context)
+                    .load(item.imageUrl)
+                    .placeholder(R.drawable.ic_launcher_background)
+                    .error(R.drawable.ic_launcher_background)
+                    .centerCrop()
+                    .into(ivImage)
+            } else if (ivImage != null) {
+                ivImage.visibility = View.GONE
+            }
             
             when (item.type) {
                 Item.ItemType.PRODUCT -> {
@@ -64,5 +79,6 @@ class ItemAdapter(
         }
     }
 }
+
 
 

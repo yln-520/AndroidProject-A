@@ -9,7 +9,7 @@ import com.fenghaohao.a202305100107.finance.model.User
  */
 
 // ========== 用户相关 ==========
-data class RegisterRequest(
+data class ApiRegisterRequest(
     val username: String,
     val password: String,
     val email: String? = null,
@@ -17,12 +17,14 @@ data class RegisterRequest(
     val studentId: String? = null
 )
 
-data class LoginRequest(
+data class ApiLoginRequest(
     val username: String,
     val password: String
 )
 
 data class AuthResponse(
+    val success: Boolean = true,
+    val message: String? = null,
     val token: String,
     val refreshToken: String? = null,
     val user: UserResponse
@@ -45,18 +47,19 @@ data class UpdateUserRequest(
 )
 
 // ========== 商品相关 ==========
-data class CreateItemRequest(
+data class ApiCreateItemRequest(
     val title: String,
     val description: String,
     val price: Double? = null,
     val type: String, // "PRODUCT" or "LOST_FOUND"
+    val category: String? = null,
     val contact: String,
     val location: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null
 )
 
-data class ItemResponse(
+data class ApiItemResponse(
     val id: String,
     val title: String,
     val description: String,
@@ -74,14 +77,14 @@ data class ItemResponse(
     val isFavorite: Boolean = false
 )
 
-data class ItemsResponse(
-    val items: List<ItemResponse>,
+data class ApiItemsResponse(
+    val items: List<ApiItemResponse>,
     val total: Int,
     val page: Int,
     val limit: Int
 )
 
-data class UploadImagesResponse(
+data class ApiUploadImagesResponse(
     val images: List<String>
 )
 
@@ -91,7 +94,7 @@ data class FavoriteCheckResponse(
 )
 
 // ========== 消息相关 ==========
-data class SendMessageRequest(
+data class ApiSendMessageRequest(
     val receiverId: String,
     val content: String,
     val itemId: String? = null
@@ -122,5 +125,6 @@ data class BaseResponse(
     val success: Boolean,
     val message: String? = null
 )
+
 
 

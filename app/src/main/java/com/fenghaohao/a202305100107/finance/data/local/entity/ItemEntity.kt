@@ -3,30 +3,34 @@ package com.fenghaohao.a202305100107.finance.data.local.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverters
-import com.fenghaohao.a202305100107.finance.data.local.database.Converters
-import com.fenghaohao.a202305100107.finance.model.Item
+import com.fenghaohao.a202305100107.finance.data.local.converter.StringListConverter
 
+/**
+ * 商品实体（Room）
+ */
 @Entity(tableName = "items")
-@TypeConverters(Converters::class)
+@TypeConverters(StringListConverter::class)
 data class ItemEntity(
     @PrimaryKey
     val id: String,
     val title: String,
     val description: String,
-    val price: Double? = null,
-    val type: Item.ItemType,
-    val images: List<String> = emptyList(),
+    val price: Double?,
+    val type: String, // "PRODUCT" or "LOST_FOUND"
+    val category: String,
+    val images: List<String>,
+    val location: String?,
+    val latitude: Double?,
+    val longitude: Double?,
     val publisherId: String,
     val publisherName: String,
-    val publishTime: Long,
     val contact: String,
-    val location: String? = null,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
+    val status: String, // "ACTIVE", "SOLD", "FOUND", "EXPIRED"
     val viewCount: Int = 0,
     val favoriteCount: Int = 0,
-    val isFavorite: Boolean = false,
-    val synced: Boolean = false // 是否已同步到服务器
+    val publishTime: Long,
+    val updateTime: Long,
+    val synced: Boolean = false // 是否已同步到云端
 )
 
 

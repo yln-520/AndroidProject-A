@@ -60,6 +60,21 @@
 
             </RadioGroup>
 
+            <!-- 分类选择 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="分类"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinnerCategory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
             <!-- 标题输入 -->
             <TextView
                 android:layout_width="wrap_content"
@@ -96,6 +111,22 @@
                 android:inputType="textMultiLine"
                 android:minLines="4"
                 android:gravity="top" />
+
+            <!-- 图片选择 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="图片（最多9张）"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvImages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal" />
 
             <!-- 价格输入（仅商品显示） -->
             <LinearLayout

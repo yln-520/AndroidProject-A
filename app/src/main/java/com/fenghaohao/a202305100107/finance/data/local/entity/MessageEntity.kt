@@ -2,22 +2,29 @@ package com.fenghaohao.a202305100107.finance.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.fenghaohao.a202305100107.finance.model.Message
+import androidx.room.Index
 
-@Entity(tableName = "messages")
+/**
+ * 消息实体（Room）
+ */
+@Entity(
+    tableName = "messages",
+    indices = [Index(value = ["senderId", "receiverId", "timestamp"])]
+)
 data class MessageEntity(
     @PrimaryKey
     val id: String,
-    val title: String,
-    val content: String,
     val senderId: String,
     val senderName: String,
-    val receiverId: String? = null,
-    val time: Long,
+    val receiverId: String,
+    val receiverName: String?,
+    val content: String,
+    val type: String, // "TEXT", "IMAGE", "VOICE"
+    val status: String, // "SENDING", "SENT", "DELIVERED", "READ", "FAILED"
+    val timestamp: Long,
     val isRead: Boolean = false,
-    val type: Message.MessageType,
-    val itemId: String? = null,
-    val synced: Boolean = false // 是否已同步到服务器
+    val itemId: String? = null, // 关联的商品ID（可选）
+    val synced: Boolean = false // 是否已同步到云端
 )
 
 

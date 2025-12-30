@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.fenghaohao.a202305100107.finance.R
-import com.fenghaohao.a202305100107.finance.model.Message
+import com.fenghaohao.a202305100107.finance.data.model.Message
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -32,7 +32,7 @@ class ChatAdapter : ListAdapter<Message, ChatAdapter.MessageViewHolder>(MessageD
         
         fun bind(message: Message) {
             tvContent.text = message.content
-            tvTime.text = dateFormat.format(Date(message.time))
+            tvTime.text = dateFormat.format(Date(message.timestamp))
         }
     }
     
@@ -46,5 +46,6 @@ class ChatAdapter : ListAdapter<Message, ChatAdapter.MessageViewHolder>(MessageD
         }
     }
 }
+
 
 

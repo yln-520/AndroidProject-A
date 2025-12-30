@@ -2,13 +2,22 @@ package com.fenghaohao.a202305100107.finance.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Index
 
-@Entity(tableName = "favorites")
+/**
+ * 收藏实体（Room）
+ */
+@Entity(
+    tableName = "favorites",
+    indices = [Index(value = ["userId", "itemId"], unique = true)]
+)
 data class FavoriteEntity(
     @PrimaryKey
+    val id: String,
+    val userId: String,
     val itemId: String,
-    val addTime: Long = System.currentTimeMillis(),
-    val synced: Boolean = false // 是否已同步到服务器
+    val addTime: Long,
+    val synced: Boolean = false // 是否已同步到云端
 )
 
 

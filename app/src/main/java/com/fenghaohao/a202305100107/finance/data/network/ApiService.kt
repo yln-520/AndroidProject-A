@@ -13,10 +13,10 @@ interface ApiService {
     
     // ========== 用户相关 ==========
     @POST("api/auth/register")
-    suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+    suspend fun register(@Body request: ApiRegisterRequest): Response<AuthResponse>
     
     @POST("api/auth/login")
-    suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+    suspend fun login(@Body request: ApiLoginRequest): Response<AuthResponse>
     
     @GET("api/user/profile")
     suspend fun getUserProfile(): Response<UserResponse>
@@ -34,20 +34,20 @@ interface ApiService {
         @Query("sort") sort: String? = null, // price_asc, price_desc, time_desc
         @Query("minPrice") minPrice: Double? = null,
         @Query("maxPrice") maxPrice: Double? = null
-    ): Response<ItemsResponse>
+    ): Response<ApiItemsResponse>
     
     @GET("api/items/{id}")
-    suspend fun getItemDetail(@Path("id") id: String): Response<ItemResponse>
+    suspend fun getItemDetail(@Path("id") id: String): Response<ApiItemResponse>
     
     @POST("api/items")
-    suspend fun createItem(@Body request: CreateItemRequest): Response<ItemResponse>
+    suspend fun createItem(@Body request: ApiCreateItemRequest): Response<ApiItemResponse>
     
     @Multipart
     @POST("api/items/{id}/images")
     suspend fun uploadItemImages(
         @Path("id") itemId: String,
         @Part images: List<MultipartBody.Part>
-    ): Response<UploadImagesResponse>
+    ): Response<ApiUploadImagesResponse>
     
     @DELETE("api/items/{id}")
     suspend fun deleteItem(@Path("id") id: String): Response<BaseResponse>
@@ -63,7 +63,7 @@ interface ApiService {
     suspend fun getFavorites(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20
-    ): Response<ItemsResponse>
+    ): Response<ApiItemsResponse>
     
     @GET("api/favorites/check/{itemId}")
     suspend fun checkFavorite(@Path("itemId") itemId: String): Response<FavoriteCheckResponse>
@@ -75,6 +75,9 @@ interface ApiService {
         @Query("limit") limit: Int = 20
     ): Response<MessagesResponse>
     
+    @GET("api/conversations")
+    suspend fun getConversations(): Response<ConversationListResponse>
+    
     @GET("api/messages/{userId}")
     suspend fun getChatMessages(
         @Path("userId") userId: String,
@@ -83,7 +86,10 @@ interface ApiService {
     ): Response<ChatMessagesResponse>
     
     @POST("api/messages")
-    suspend fun sendMessage(@Body request: SendMessageRequest): Response<MessageResponse>
+    suspend fun sendMessage(@Body request: ApiSendMessageRequest): Response<MessageResponse>
+    
+    @PUT("api/messages/{messageId}/read")
+    suspend fun markAsRead(@Path("messageId") messageId: String): Response<BaseResponse>
     
     // ========== 位置相关 ==========
     @GET("api/items/nearby")
@@ -92,7 +98,6 @@ interface ApiService {
         @Query("longitude") longitude: Double,
         @Query("radius") radius: Int = 5000, // 米
         @Query("limit") limit: Int = 20
-    ): Response<ItemsResponse>
+    ): Response<ApiItemsResponse>
 }
-
 

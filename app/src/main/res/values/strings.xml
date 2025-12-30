@@ -12,6 +12,11 @@
     <string name="home_label">首页</string>
     <string name="message_label">消息</string>
     <string name="mine_label">我的</string>
+    <string name="title_home">首页</string>
+    <string name="title_search">搜索</string>
+    <string name="title_publish">发布</string>
+    <string name="title_messages">消息</string>
+    <string name="title_profile">我的</string>
     <string name="publish_label">发布</string>
     <string name="second_fragment_label">第二个页面</string>
     <string name="next">下一页</string>

@@ -85,3 +85,4 @@ object ImageCompressor {
         return file
     }
 }
+
