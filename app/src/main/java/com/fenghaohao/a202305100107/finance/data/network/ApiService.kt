@@ -63,7 +63,7 @@ interface ApiService {
     suspend fun getFavorites(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20
-    ): Response<ApiItemsResponse>
+    ): Response<FavoriteListResponse>  // 改为适配MySQL的响应类型（只包含物品名和价格）
     
     @GET("api/favorites/check/{itemId}")
     suspend fun checkFavorite(@Path("itemId") itemId: String): Response<FavoriteCheckResponse>

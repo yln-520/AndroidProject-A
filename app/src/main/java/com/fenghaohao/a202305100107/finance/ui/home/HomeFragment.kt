@@ -14,6 +14,8 @@ import com.fenghaohao.a202305100107.finance.databinding.FragmentHomeBinding
 import com.fenghaohao.a202305100107.finance.model.Item
 import com.fenghaohao.a202305100107.finance.ui.map.MapActivity
 import com.fenghaohao.a202305100107.finance.ui.PublishActivity
+import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
+import com.fenghaohao.a202305100107.finance.data.local.entity.ItemEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,26 +176,32 @@ class HomeFragment : Fragment() {
             // 尝试从本地数据库加载数据
             lifecycleScope.launch {
                 try {
-                    val itemDao = com.fenghaohao.a202305100107.finance.data.local.dao.ItemDaoNew(requireContext())
-                    val localItems = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        itemDao.getItems(page = 1, pageSize = 50)
+                    val database = AppDatabase.getDatabase(requireContext())
+                    val itemDao = database.itemDao()
+                    val localItems = withContext(Dispatchers.IO) {
+                        itemDao.getItems(
+                            type = null,
+                            keyword = null,
+                            limit = 50,
+                            offset = 0
+                        )
                     }
                     
                     if (localItems.isNotEmpty()) {
-                        // 转换为Item模型（ItemDaoNew返回的是data.model.Item，需要转换为model.Item）
+                        // 转换为Item模型（ItemEntity转换为Item）
                         allItems.clear()
-                        allItems.addAll(localItems.map { dataItem ->
+                        allItems.addAll(localItems.map { entity ->
                             Item(
-                                id = dataItem.id,
-                                title = dataItem.title,
-                                description = dataItem.description,
-                                price = dataItem.price,
-                                type = if (dataItem.type.name == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                                imageUrl = dataItem.images.firstOrNull(),
-                                publisher = dataItem.publisher.username,
-                                publishTime = dataItem.publishTime,
-                                contact = dataItem.contact,
-                                location = dataItem.location
+                                id = entity.id,
+                                title = entity.title,
+                                description = entity.description,
+                                price = entity.price,
+                                type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
+                                imageUrl = entity.images.firstOrNull(),
+                                publisher = entity.publisherName,
+                                publishTime = entity.publishTime,
+                                contact = entity.contact,
+                                location = entity.location
                             )
                         })
                         applyFilters()

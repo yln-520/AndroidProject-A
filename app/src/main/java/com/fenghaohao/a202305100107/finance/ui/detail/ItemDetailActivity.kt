@@ -7,8 +7,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.fenghaohao.a202305100107.finance.R
-import com.fenghaohao.a202305100107.finance.data.local.dao.FavoriteDaoNew
+import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
 import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
+import com.fenghaohao.a202305100107.finance.data.repository.FavoriteRepository
 import com.fenghaohao.a202305100107.finance.databinding.ActivityItemDetailBinding
 import com.fenghaohao.a202305100107.finance.ui.map.ItemLocationActivity
 import kotlinx.coroutines.launch
@@ -21,7 +22,8 @@ import kotlinx.coroutines.withContext
 
 class ItemDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityItemDetailBinding
-    private lateinit var favoriteDao: FavoriteDaoNew
+    private val database = AppDatabase.getDatabase(this)
+    private lateinit var favoriteRepository: FavoriteRepository
     private var itemId: String? = null
     private var isFavorite: Boolean = false
     private var currentItem: com.fenghaohao.a202305100107.finance.data.model.ApiItemResponse? = null
@@ -42,7 +44,8 @@ class ItemDetailActivity : AppCompatActivity() {
             return
         }
 
-        favoriteDao = FavoriteDaoNew(this)
+        // 初始化收藏Repository
+        favoriteRepository = FavoriteRepository(database, this)
 
         setupToolbar()
         setupViews()
@@ -170,11 +173,12 @@ class ItemDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val userId = TokenManager.getInstance(this@ItemDetailActivity).getUserInfo()["user_id"] ?: "current_user"
-                isFavorite = withContext(Dispatchers.IO) { favoriteDao.isFavorite(userId, id) }
+                // 使用Repository检查收藏状态（会自动同步云端）
+                isFavorite = favoriteRepository.isFavorite(userId, id)
                 updateFavoriteButton()
             } catch (e: Exception) {
                 e.printStackTrace()
-                // 数据库查询失败不影响主流程
+                // 查询失败不影响主流程
                 isFavorite = false
                 updateFavoriteButton()
             }
@@ -187,23 +191,30 @@ class ItemDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val userId = TokenManager.getInstance(this@ItemDetailActivity).getUserInfo()["user_id"] ?: "current_user"
+                
                 if (isFavorite) {
-                    // 取消收藏
-                    withContext(Dispatchers.IO) { favoriteDao.deleteFavorite(userId, id) }
-                    try { RetrofitClient.apiService.removeFavorite(id) } catch (_: Exception) {}
-                    isFavorite = false
-                    Toast.makeText(this@ItemDetailActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
+                    // 取消收藏（本地优先，后台同步到云端）
+                    val result = favoriteRepository.removeFavorite(userId, id)
+                    if (result.isSuccess) {
+                        isFavorite = false
+                        Toast.makeText(this@ItemDetailActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@ItemDetailActivity, "取消收藏失败", Toast.LENGTH_SHORT).show()
+                    }
                 } else {
-                    // 添加收藏
-                    withContext(Dispatchers.IO) { favoriteDao.insertFavorite(userId, id) }
-                    try { RetrofitClient.apiService.addFavorite(id) } catch (_: Exception) {}
-                    isFavorite = true
-                    Toast.makeText(this@ItemDetailActivity, "已添加收藏", Toast.LENGTH_SHORT).show()
+                    // 添加收藏（本地优先，后台同步到云端）
+                    val result = favoriteRepository.addFavorite(userId, id)
+                    if (result.isSuccess) {
+                        isFavorite = true
+                        Toast.makeText(this@ItemDetailActivity, "已添加收藏", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@ItemDetailActivity, "添加收藏失败", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 updateFavoriteButton()
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(this@ItemDetailActivity, getString(R.string.operation_failed, e.message ?: "未知错误"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ItemDetailActivity, "操作失败：${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }

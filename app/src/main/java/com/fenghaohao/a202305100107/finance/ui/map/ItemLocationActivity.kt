@@ -23,8 +23,8 @@ import com.amap.api.maps2d.model.LatLng
 import com.amap.api.maps2d.model.Marker
 import com.amap.api.maps2d.model.MarkerOptions
 import com.fenghaohao.a202305100107.finance.R
-import com.fenghaohao.a202305100107.finance.data.local.dao.FavoriteDaoNew
-import com.fenghaohao.a202305100107.finance.data.local.dao.FavoriteEntity
+import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
+import com.fenghaohao.a202305100107.finance.data.local.entity.FavoriteEntity
 import com.fenghaohao.a202305100107.finance.databinding.ActivityItemLocationBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -50,7 +50,8 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
     private var userLongitude: Double = 0.0
     private val reachThreshold = 50.0 // 到达阈值（米）
     private var vibrator: Vibrator? = null
-    private lateinit var favoriteDao: FavoriteDaoNew
+    private val database = AppDatabase.getDatabase(this)
+    private val favoriteDao = database.favoriteDao()
     private var isFavorite: Boolean = false
 
     // 校园内预设位置坐标（杭州附近，经度：119.728266，纬度：30.256586）
@@ -81,9 +82,6 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
         val coordinates = campusLocations[locationName] ?: campusLocations["图书馆"]!!
         itemLatitude = coordinates.first
         itemLongitude = coordinates.second
-
-        // 初始化数据库
-        favoriteDao = FavoriteDaoNew(this)
 
         // 初始化Toolbar
         setupToolbar()
@@ -278,19 +276,35 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
                     handleArrival()
                 }
             } else {
-                // 定位失败时使用默认位置
+                // 定位失败，显示错误信息
+                val errorMsg = when (it.errorCode) {
+                    1 -> "定位服务启动失败，请检查GPS是否开启"
+                    2 -> "定位失败，请检查网络连接"
+                    3 -> "定位超时，请重试"
+                    4 -> "定位服务被拒绝，请授予定位权限"
+                    5 -> "定位结果解析失败"
+                    6 -> "定位服务异常，请检查高德地图API Key配置"
+                    7 -> "定位权限被拒绝"
+                    else -> "定位失败：${it.errorInfo}"
+                }
+                
+                // 定位失败时使用默认位置（物品位置附近）
                 userLatitude = itemLatitude + 0.001
                 userLongitude = itemLongitude + 0.001
                 updateUserMarker(userLatitude, userLongitude)
                 updateItemMarker()
                 calculateAndUpdateInfo()
 
-                Toast.makeText(
-                    this,
-                    "位置获取中，请稍候...",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
             }
+        } ?: run {
+            // location为null，使用默认位置
+            userLatitude = itemLatitude + 0.001
+            userLongitude = itemLongitude + 0.001
+            updateUserMarker(userLatitude, userLongitude)
+            updateItemMarker()
+            calculateAndUpdateInfo()
+            Toast.makeText(this, "定位服务未响应，使用默认位置", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -454,7 +468,7 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             try {
                 // 使用模拟用户ID，实际应该从TokenManager获取
                 val userId = "current_user"
-                val favorite = favoriteDao.getFavoriteByItemId(itemId)
+                val favorite = favoriteDao.getFavorite(userId, itemId)
                 isFavorite = favorite != null
                 runOnUiThread {
                     updateFavoriteButton()
@@ -476,7 +490,9 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
                 
                 if (isFavorite) {
                     // 取消收藏
-                    favoriteDao.deleteFavorite(userId, itemId)
+                    favoriteDao.getFavorite(userId, itemId)?.let { 
+                        favoriteDao.deleteFavorite(it) 
+                    }
                     isFavorite = false
                     runOnUiThread {
                         Toast.makeText(this@ItemLocationActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
@@ -484,7 +500,15 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
                     }
                 } else {
                     // 添加收藏
-                    favoriteDao.insertFavorite(userId, itemId)
+                    val favoriteId = System.currentTimeMillis().toString()
+                    val favoriteEntity = FavoriteEntity(
+                        id = favoriteId,
+                        userId = userId,
+                        itemId = itemId,
+                        addTime = System.currentTimeMillis(),
+                        synced = false
+                    )
+                    favoriteDao.insertFavorite(favoriteEntity)
                     isFavorite = true
                     runOnUiThread {
                         Toast.makeText(this@ItemLocationActivity, "已添加收藏", Toast.LENGTH_SHORT).show()

@@ -12,8 +12,12 @@ import java.util.concurrent.TimeUnit
  * Retrofit客户端配置
  */
 object RetrofitClient {
-    // 使用本地测试地址或公共API
-    private const val BASE_URL = "http://10.0.2.2:8080/" // Android模拟器访问本机地址
+    // 服务器地址配置
+    // 真机测试：使用本机IP地址（确保手机和电脑在同一WiFi网络）
+    private const val BASE_URL = "http://192.168.41.1:8080/"
+    
+    // 如果需要使用模拟器测试，请改为：
+    // private const val BASE_URL = "http://10.0.2.2:8080/" // 模拟器访问本机地址
     
     // TokenManager需要Context，这里先设为null，在使用时传入
     private var tokenManager: TokenManager? = null
