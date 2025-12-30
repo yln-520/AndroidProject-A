@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph_new"
+    app:startDestination="@id/navigation_home">
+
+    <fragment
+        android:id="@+id/navigation_home"
+        android:name="com.fenghaohao.a202305100107.finance.ui.home.HomeFragmentNew"
+        android:label="@string/title_home"
+        tools:layout="@layout/fragment_home_new" />
+
+    <fragment
+        android:id="@+id/navigation_search"
+        android:name="com.fenghaohao.a202305100107.finance.ui.search.SearchFragment"
+        android:label="@string/title_search"
+        tools:layout="@layout/fragment_search" />
+
+    <fragment
+        android:id="@+id/navigation_publish"
+        android:name="com.fenghaohao.a202305100107.finance.ui.publish.PublishFragment"
+        android:label="@string/title_publish"
+        tools:layout="@layout/fragment_publish" />
+
+    <fragment
+        android:id="@+id/navigation_messages"
+        android:name="com.fenghaohao.a202305100107.finance.ui.message.MessageFragment"
+        android:label="@string/title_messages"
+        tools:layout="@layout/fragment_message" />
+
+    <fragment
+        android:id="@+id/navigation_profile"
+        android:name="com.fenghaohao.a202305100107.finance.ui.mine.MineFragment"
+        android:label="@string/title_profile"
+        tools:layout="@layout/fragment_mine" />
+
+</navigation>
