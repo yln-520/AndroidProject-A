@@ -13,7 +13,8 @@ data class Item(
     val publisher: String, // 发布者
     val publishTime: Long, // 发布时间戳
     val contact: String, // 联系方式
-    val location: String? = null // 位置信息
+    val location: String? = null, // 位置信息
+    var isFavorite: Boolean = false // 是否已收藏
 ) {
     enum class ItemType {
         PRODUCT, // 商品

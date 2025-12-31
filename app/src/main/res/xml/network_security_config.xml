@@ -1,14 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- 允许HTTP明文通信的域名和IP -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
         <domain includeSubdomains="true">10.0.2.2</domain>
+        <!-- 原有IP -->
         <domain includeSubdomains="true">192.168.41.1</domain>
+        <!-- 根据你的ipconfig，添加WLAN的IP -->
+        <domain includeSubdomains="true">192.168.155.190</domain>
+        <domain includeSubdomains="true">192.168.155.216</domain>
+        <!-- 其他常见IP段 -->
+        <domain includeSubdomains="true">192.168.137.1</domain>
+        <domain includeSubdomains="true">192.168.43.1</domain>
+        <domain includeSubdomains="true">192.168.173.1</domain>
+        <domain includeSubdomains="true">192.168.133.1</domain>
+        <domain includeSubdomains="true">192.168.1.1</domain>
+        <domain includeSubdomains="true">192.168.0.1</domain>
+        <domain includeSubdomains="true">192.168.31.1</domain>
     </domain-config>
     
-    <!-- 允许调试时使用HTTP -->
-    <base-config cleartextTrafficPermitted="false">
+    <!-- 允许所有本地网络使用HTTP（开发环境） -->
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system"/>
         </trust-anchors>

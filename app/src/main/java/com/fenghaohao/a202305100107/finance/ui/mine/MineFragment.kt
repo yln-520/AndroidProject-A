@@ -9,7 +9,14 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.fenghaohao.a202305100107.finance.databinding.FragmentMineBinding
 import com.fenghaohao.a202305100107.finance.ui.auth.LoginActivity
+import com.fenghaohao.a202305100107.finance.ui.mine.MyItemsActivity
+import com.fenghaohao.a202305100107.finance.ui.mine.FavoritesActivity
 import com.fenghaohao.a202305100107.finance.utils.TokenManager
+import com.fenghaohao.a202305100107.finance.utils.NetworkDiagnostics
+import com.fenghaohao.a202305100107.finance.utils.NetworkConfigHelper
+import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class MineFragment : Fragment() {
     private var _binding: FragmentMineBinding? = null
@@ -71,22 +78,17 @@ class MineFragment : Fragment() {
         // 我的收藏
         binding.menuFavorites.setOnClickListener {
             if (tokenManager.isLoggedIn()) {
-                Toast.makeText(requireContext(), "我的收藏功能开发中", Toast.LENGTH_SHORT).show()
+                try {
+                    val intent = Intent(requireContext(), FavoritesActivity::class.java)
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    Toast.makeText(requireContext(), "打开失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
             } else {
                 Toast.makeText(requireContext(), "请先登录", Toast.LENGTH_SHORT).show()
                 val intent = Intent(requireContext(), LoginActivity::class.java)
                 startActivity(intent)
-            }
-        }
-
-        // API 测试
-        binding.menuApiTest.setOnClickListener {
-            try {
-                val intent = Intent(requireContext(), com.fenghaohao.a202305100107.finance.ui.test.ApiTestActivity::class.java)
-                startActivity(intent)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                Toast.makeText(requireContext(), "打开失败: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -132,6 +134,58 @@ class MineFragment : Fragment() {
             e.printStackTrace()
             binding.tvUserName.text = "加载失败"
             binding.tvStudentId.text = ""
+        }
+    }
+
+    private fun showNetworkDiagnostics() {
+        lifecycleScope.launch {
+            try {
+                val currentUrl = NetworkConfigHelper.getBaseUrl(requireContext())
+                
+                // 显示诊断对话框
+                val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("网络诊断")
+                    .setMessage("正在检测网络连接...")
+                    .setCancelable(false)
+                    .create()
+                dialog.show()
+                
+                // 执行诊断
+                val report = NetworkDiagnostics.generateDiagnosticReport(requireContext(), currentUrl)
+                
+                // 尝试自动检测服务器
+                val autoDetectedUrl = NetworkDiagnostics.autoDetectServerIp(8081)
+                
+                dialog.dismiss()
+                
+                // 显示诊断结果
+                val message = StringBuilder()
+                message.appendLine(report)
+                if (autoDetectedUrl != null && autoDetectedUrl != currentUrl) {
+                    message.appendLine("\n✅ 检测到可用服务器: $autoDetectedUrl")
+                    message.appendLine("\n是否切换到该地址？")
+                    
+                    androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("网络诊断结果")
+                        .setMessage(message.toString())
+                        .setPositiveButton("切换") { _, _ ->
+                            RetrofitClient.setBaseUrl(autoDetectedUrl)
+                            NetworkConfigHelper.setBaseUrl(requireContext(), autoDetectedUrl)
+                            Toast.makeText(requireContext(), "已切换到: $autoDetectedUrl", Toast.LENGTH_LONG).show()
+                        }
+                        .setNegativeButton("取消", null)
+                        .show()
+                } else {
+                    androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("网络诊断结果")
+                        .setMessage(message.toString())
+                        .setPositiveButton("确定", null)
+                        .show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(requireContext(), "诊断失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

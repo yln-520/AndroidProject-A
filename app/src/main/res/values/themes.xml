@@ -1,29 +1,79 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- 启动页主题（全屏）- 仅保留兼容属性，避免报错 -->
+    <!-- ============================================
+         启动页主题（全屏、沉浸式）
+         使用新的主题色方案
+         ============================================ -->
     <style name="AppTheme.Finance.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- 引用colors.xml中的颜色，统一管理 -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
-        <item name="colorOnPrimary">@color/colorOnPrimary</item>
-        <!-- 仅保留低版本兼容的全屏属性（无报错） -->
-        <item name="android:windowFullscreen">true</item>
-        <!-- 移除废弃的windowDecorFitsSystemWindows，改用代码实现全屏/导航栏隐藏 -->
-    </style>
-
-    <!-- 应用主主题 - 稳定兼容所有版本 -->
-    <style name="AppTheme.Finance.Main" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <!-- 使用新的主题色 -->
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
         <item name="colorOnPrimary">@color/colorOnPrimary</item>
         <item name="colorSecondary">@color/colorSecondary</item>
         <item name="colorSecondaryVariant">@color/colorSecondaryVariant</item>
         <item name="colorOnSecondary">@color/colorOnSecondary</item>
-        <!-- 状态栏颜色适配（仅高版本生效，无报错） -->
+        
+        <!-- 全屏显示 -->
+        <item name="android:windowFullscreen">true</item>
+        
+        <!-- 沉浸式状态栏 -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+        
+        <!-- 背景色 -->
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- ============================================
+         应用主主题 - Material Design 3风格
+         使用新的主题色方案
+         ============================================ -->
+    <style name="AppTheme.Finance.Main" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <!-- 主色系列 -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        
+        <!-- 副色系列 -->
+        <item name="colorSecondary">@color/colorSecondary</item>
+        <item name="colorSecondaryVariant">@color/colorSecondaryVariant</item>
+        <item name="colorOnSecondary">@color/colorOnSecondary</item>
+        
+        <!-- 背景和表面色 -->
+        <item name="android:colorBackground">@color/colorBackground</item>
+        <item name="colorSurface">@color/colorSurface</item>
+        <item name="colorOnBackground">@color/colorOnBackground</item>
+        <item name="colorOnSurface">@color/colorOnSurface</item>
+        
+        <!-- 错误和成功色 -->
+        <item name="colorError">@color/colorError</item>
+        <item name="colorOnError">@color/colorOnError</item>
+        
+        <!-- 状态栏颜色适配（仅高版本生效） -->
         <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
+        
+        <!-- 窗口背景 -->
+        <item name="android:windowBackground">@color/colorBackground</item>
     </style>
 
     <!-- 新增：ItemDetailActivity专用主题（无ActionBar） -->
     <style name="AppTheme.Finance.Detail" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <!-- 保留原有颜色配置 -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryVariant</item>
+        <item name="colorOnPrimary">@color/colorOnPrimary</item>
+        <item name="colorSecondary">@color/colorSecondary</item>
+        <item name="colorSecondaryVariant">@color/colorSecondaryVariant</item>
+        <item name="colorOnSecondary">@color/colorOnSecondary</item>
+        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
+    </style>
+
+    <!-- ChatActivity专用主题（无ActionBar） -->
+    <style name="AppTheme.Finance.Chat" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowNoTitle">true</item>

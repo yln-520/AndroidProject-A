@@ -1,85 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"> <!-- 补充app命名空间 -->
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- FrameLayout：视频背景 + 内容层 -->
+    <!-- 启动页布局：视频背景 + 内容层 -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@color/splash_background">
 
-        <!-- 背景视频 -->
+        <!-- 背景视频（可选，如果视频文件存在则显示） -->
         <VideoView
             android:id="@+id/vvBackground"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scaleType="fitXY" />
+            android:scaleType="fitXY"
+            android:alpha="0.3" />
 
-        <!-- 内容层：垂直布局（LOGO + 按钮在上，信息在最底部） -->
+        <!-- 渐变遮罩层（使文字更清晰） -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/splash_gradient_overlay" />
+
+        <!-- 内容层：垂直布局 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:background="@null">
+            android:gravity="center"
+            android:padding="32dp">
 
-            <!-- 顶部区域：LOGO + 进入首页按钮 -->
+            <!-- 顶部区域：LOGO -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:layout_marginTop="40dp">
+                android:layout_marginTop="60dp">
 
-                <!-- 顶部LOGO（水平居中） -->
+                <!-- 应用LOGO -->
                 <ImageView
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
+                    android:layout_width="140dp"
+                    android:layout_height="140dp"
                     android:src="@drawable/logo"
                     android:contentDescription="@string/logo_desc"
                     android:scaleType="centerCrop"
-                    android:layout_gravity="center_horizontal" />
+                    android:background="@drawable/logo_background"
+                    android:elevation="8dp" />
 
-                <!-- 进入首页按钮（LOGO正下方） -->
-                <Button
-                    android:id="@+id/btnEnter"
+                <!-- 应用名称 -->
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                android:backgroundTint="#FFFFFF"
-                android:text="@string/splash_btn_enter"
-                android:textColor="#5C6BC0"
-                android:paddingHorizontal="40dp"
-                android:paddingVertical="10dp" />
+                    android:layout_marginTop="24dp"
+                    android:text="@string/app_name"
+                    android:textColor="@color/splash_text_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.05" />
 
             </LinearLayout>
 
-            <!-- 占位空间：挤压信息到底部 -->
+            <!-- 中间占位空间 -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <!-- 底部信息区（填满白色区域） -->
+            <!-- 底部信息区：学号和姓名 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:background="#FFFFFF"
-            android:paddingVertical="20dp">
+                android:background="@drawable/splash_info_background"
+                android:padding="24dp"
+                android:layout_marginBottom="40dp"
+                android:elevation="4dp">
 
-            <!-- 个人信息文本 -->
-            <TextView
-                android:id="@+id/tvStudentInfo"
+                <!-- 个人信息标题 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="开发者信息"
+                    android:textColor="@color/splash_text_secondary"
+                    android:textSize="14sp"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- 学号和姓名信息 -->
+                <TextView
+                    android:id="@+id/tvStudentInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/splash_student_info"
+                    android:textColor="@color/splash_text_primary"
+                    android:textSize="18sp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="6dp"
+                    android:letterSpacing="0.02" />
+
+            </LinearLayout>
+
+            <!-- 进入按钮 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEnter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/splash_student_info"
-                android:textColor="#1E88E5"
-                android:textSize="22sp"
-                android:gravity="center"
-                android:lineSpacingExtra="4dp" />
+                android:layout_marginTop="16dp"
+                android:text="@string/splash_btn_enter"
+                android:textColor="@color/colorOnPrimary"
+                android:paddingHorizontal="48dp"
+                android:paddingVertical="12dp"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/colorSecondary"
+                app:cornerRadius="24dp"
+                app:elevation="4dp" />
 
         </LinearLayout>
 
-    </LinearLayout>
-</FrameLayout>
-    </layout>
+    </FrameLayout>
+</layout>

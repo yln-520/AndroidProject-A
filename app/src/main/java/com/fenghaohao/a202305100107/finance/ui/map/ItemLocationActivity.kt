@@ -16,12 +16,13 @@ import com.amap.api.location.AMapLocation
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
 import com.amap.api.location.AMapLocationListener
-import com.amap.api.maps2d.AMap
-import com.amap.api.maps2d.CameraUpdateFactory
-import com.amap.api.maps2d.MapView
-import com.amap.api.maps2d.model.LatLng
-import com.amap.api.maps2d.model.Marker
-import com.amap.api.maps2d.model.MarkerOptions
+// 移除地图相关导入，简化功能
+// import com.amap.api.maps2d.AMap
+// import com.amap.api.maps2d.CameraUpdateFactory
+// import com.amap.api.maps2d.MapView
+// import com.amap.api.maps2d.model.LatLng
+// import com.amap.api.maps2d.model.Marker
+// import com.amap.api.maps2d.model.MarkerOptions
 import com.fenghaohao.a202305100107.finance.R
 import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
 import com.fenghaohao.a202305100107.finance.data.local.entity.FavoriteEntity
@@ -35,11 +36,8 @@ import kotlin.math.*
 class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
     private lateinit var binding: ActivityItemLocationBinding
 
-    // 高德地图相关
-    private var aMap: AMap? = null
+    // 定位相关（简化版，不显示地图）
     private var locationClient: AMapLocationClient? = null
-    private var userMarker: Marker? = null
-    private var itemMarker: Marker? = null
 
     // 物品位置相关参数
     private var itemId: String = ""
@@ -70,89 +68,89 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityItemLocationBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        
+        try {
+            binding = ActivityItemLocationBinding.inflate(layoutInflater)
+            setContentView(binding.root)
 
-        // 获取传参
-        itemId = intent.getStringExtra("item_id") ?: ""
-        itemTitle = intent.getStringExtra("item_title") ?: "未知物品"
-        val locationName = intent.getStringExtra("location_name") ?: ""
+            // 获取传参
+            itemId = intent.getStringExtra("item_id") ?: ""
+            itemTitle = intent.getStringExtra("item_title") ?: "未知物品"
+            val locationName = intent.getStringExtra("location_name") ?: ""
 
-        // 根据位置名称获取预设坐标
-        val coordinates = campusLocations[locationName] ?: campusLocations["图书馆"]!!
-        itemLatitude = coordinates.first
-        itemLongitude = coordinates.second
+            // 根据位置名称获取预设坐标
+            val coordinates = campusLocations[locationName] ?: campusLocations["图书馆"]!!
+            itemLatitude = coordinates.first
+            itemLongitude = coordinates.second
 
-        // 初始化Toolbar
-        setupToolbar()
+            // 初始化Toolbar
+            setupToolbar()
 
-        // 初始化地图
-        setupMap(savedInstanceState)
+            // 初始化控件事件
+            setupViewEvents()
 
-        // 初始化控件事件
-        setupViewEvents()
+            // 初始化定位（用于计算距离）
+            checkPermissions()
+            
+            // 显示位置信息
+            updateLocationInfo()
 
-        // 初始化定位
-        checkPermissions()
+            // 初始化振动器
+            try {
+                vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    getSystemService(Vibrator::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    getSystemService(VIBRATOR_SERVICE) as Vibrator
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("ItemLocationActivity", "振动器初始化失败: ${e.message}")
+            }
 
-        // 初始化振动器
-        vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            getSystemService(Vibrator::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(VIBRATOR_SERVICE) as Vibrator
-        }
+            // 设置物品信息
+            binding.tvItemTitle.text = String.format(Locale.getDefault(), "物品：%s", itemTitle)
+            binding.tvLocationName.text = String.format(Locale.getDefault(), "位置：%s", locationName)
 
-        // 设置物品信息
-        binding.tvItemTitle.text = String.format(Locale.getDefault(), "物品：%s", itemTitle)
-        binding.tvLocationName.text = String.format(Locale.getDefault(), "位置：%s", locationName)
-
-        // 检查收藏状态
-        checkFavoriteStatus()
-    }
-
-    private fun setupToolbar() {
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-        }
-        binding.toolbar.setNavigationOnClickListener {
+            // 检查收藏状态
+            checkFavoriteStatus()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "初始化失败: ${e.message}", Toast.LENGTH_LONG).show()
             finish()
         }
     }
 
-    private fun setupMap(savedInstanceState: Bundle?) {
+    private fun setupToolbar() {
         try {
-            binding.mapView.onCreate(savedInstanceState)
-            aMap = binding.mapView.map
-
-            // 优化地图设置
-            aMap?.uiSettings?.apply {
-                isMyLocationButtonEnabled = true
-                isZoomControlsEnabled = true
-                isCompassEnabled = true
-                isScaleControlsEnabled = true
+            setSupportActionBar(binding.toolbar)
+            supportActionBar?.apply {
+                setDisplayHomeAsUpEnabled(true)
+                setDisplayShowHomeEnabled(true)
             }
-
-            // 立即显示物品位置，不等待定位
-            showItemLocation()
-            
-            // 延迟启用定位，避免初始化卡顿
-            binding.mapView.postDelayed({
-                aMap?.isMyLocationEnabled = true
-            }, 1000)
-            
+            binding.toolbar.setNavigationOnClickListener {
+                finish()
+            }
         } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "地图初始化中...", Toast.LENGTH_SHORT).show()
+            android.util.Log.e("ItemLocationActivity", "Toolbar设置失败: ${e.message}")
+            // 即使Toolbar设置失败，也不影响其他功能
         }
+    }
+
+    /**
+     * 更新位置信息（简化版，不显示地图）
+     */
+    private fun updateLocationInfo() {
+        binding.tvItemTitle.text = String.format(Locale.getDefault(), "物品：%s", itemTitle)
+        binding.tvLocationName.text = String.format(Locale.getDefault(), "位置：%s", 
+            intent.getStringExtra("location_name") ?: "未知位置")
+        binding.tvDistance.text = "点击刷新位置计算距离"
+        binding.tvDuration.text = "点击刷新位置计算时间"
     }
 
     private fun setupViewEvents() {
         binding.btnNavigation.setOnClickListener { startNavigation() }
         binding.btnRefreshLocation.setOnClickListener { getUserLocation() }
-        binding.btnShareLocation.setOnClickListener { shareLocation() }
+        // 已删除分享位置功能
         // 添加收藏按钮事件
         binding.btnFavorite.setOnClickListener { toggleFavorite() }
     }
@@ -171,49 +169,13 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             ActivityCompat.requestPermissions(this, permissions, 100)
         } else {
             // 延迟获取位置，避免阻塞UI
-            binding.mapView.postDelayed({
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 getUserLocation()
             }, 500)
         }
     }
 
-    /**
-     * 立即显示物品位置，不等待用户定位
-     */
-    private fun showItemLocation() {
-        try {
-            val itemLatLng = LatLng(itemLatitude, itemLongitude)
-
-            // 移除旧的物品标记
-            itemMarker?.remove()
-
-            // 添加物品标记
-            itemMarker = aMap?.addMarker(
-                MarkerOptions()
-                    .position(itemLatLng)
-                    .title(itemTitle)
-                    .snippet("物品位置")
-                    .draggable(false)
-            )
-
-            // 移动地图中心到物品位置
-            aMap?.moveCamera(CameraUpdateFactory.newLatLngZoom(itemLatLng, 16f))
-
-            // 显示默认距离信息
-            binding.tvDistance.text = "计算中..."
-            binding.tvDuration.text = "计算中..."
-            
-            // 显示导航信息卡片
-            binding.navigationInfoLayout.visibility = android.view.View.VISIBLE
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // 即使标记添加失败，也要显示信息卡片
-            binding.navigationInfoLayout.visibility = android.view.View.VISIBLE
-            binding.tvDistance.text = "准备中..."
-            binding.tvDuration.text = "准备中..."
-        }
-    }
+    // 移除地图显示相关方法
 
     private fun getUserLocation() {
         try {
@@ -229,13 +191,11 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             locationClient?.startLocation()
 
             // 设置定位超时处理
-            binding.mapView.postDelayed({
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 if (userLatitude == 0.0 && userLongitude == 0.0) {
                     // 定位超时，使用默认位置
                     userLatitude = itemLatitude + 0.001
                     userLongitude = itemLongitude + 0.001
-                    updateUserMarker(userLatitude, userLongitude)
-                    updateItemMarker()
                     calculateAndUpdateInfo()
 
                     Toast.makeText(this, "正在获取位置信息...", Toast.LENGTH_SHORT).show()
@@ -246,8 +206,6 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             // 定位失败时使用默认位置
             userLatitude = itemLatitude + 0.001
             userLongitude = itemLongitude + 0.001
-            updateUserMarker(userLatitude, userLongitude)
-            updateItemMarker()
             calculateAndUpdateInfo()
         }
     }
@@ -258,13 +216,7 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
                 userLatitude = it.latitude
                 userLongitude = it.longitude
 
-                // 更新用户位置标记
-                updateUserMarker(it.latitude, it.longitude)
-
-                // 更新物品标记
-                updateItemMarker()
-
-                // 计算并更新信息
+                // 计算并更新信息（简化版，不显示地图）
                 calculateAndUpdateInfo()
 
                 // 检查是否到达目的地
@@ -291,8 +243,6 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
                 // 定位失败时使用默认位置（物品位置附近）
                 userLatitude = itemLatitude + 0.001
                 userLongitude = itemLongitude + 0.001
-                updateUserMarker(userLatitude, userLongitude)
-                updateItemMarker()
                 calculateAndUpdateInfo()
 
                 Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
@@ -301,8 +251,6 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             // location为null，使用默认位置
             userLatitude = itemLatitude + 0.001
             userLongitude = itemLongitude + 0.001
-            updateUserMarker(userLatitude, userLongitude)
-            updateItemMarker()
             calculateAndUpdateInfo()
             Toast.makeText(this, "定位服务未响应，使用默认位置", Toast.LENGTH_SHORT).show()
         }
@@ -320,43 +268,7 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
         updateNavigationInfo(distance, duration)
     }
 
-    private fun updateUserMarker(lat: Double, lng: Double) {
-        val userLatLng = LatLng(lat, lng)
-
-        // 移除旧标记
-        userMarker?.remove()
-
-        // 添加新标记
-        userMarker = aMap?.addMarker(
-            MarkerOptions()
-                .position(userLatLng)
-                .title("我的位置")
-                .draggable(false)
-        )
-
-        // 移动地图视角到用户和物品的中间位置
-        val boundsBuilder = com.amap.api.maps2d.model.LatLngBounds.Builder()
-        boundsBuilder.include(userLatLng)
-        boundsBuilder.include(LatLng(itemLatitude, itemLongitude))
-        val bounds = boundsBuilder.build()
-        aMap?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 100))
-    }
-
-    private fun updateItemMarker() {
-        val itemLatLng = LatLng(itemLatitude, itemLongitude)
-
-        // 移除旧标记
-        itemMarker?.remove()
-
-        // 添加新标记
-        itemMarker = aMap?.addMarker(
-            MarkerOptions()
-                .position(itemLatLng)
-                .title(itemTitle)
-                .snippet(binding.tvLocationName.text.toString())
-                .draggable(false)
-        )
-    }
+    // 移除地图标记更新方法（简化版不需要）
 
     private fun calculateDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val R = 6371000.0 // 地球半径（米）
@@ -388,24 +300,76 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
             "%d 分钟",
             duration
         )
-        binding.navigationInfoLayout.visibility = android.view.View.VISIBLE
     }
 
     /**
-     * 开始导航
+     * 开始导航 - 支持多种导航方式
      */
     private fun startNavigation() {
         try {
-            // 打开高德地图导航
-            val uri = Uri.parse("amapuri://route/plan/?dlat=${itemLatitude}&dlon=${itemLongitude}&dev=0&t=0")
-            val intent = Intent(Intent.ACTION_VIEW, uri)
-            intent.setPackage("com.autonavi.minimap")
-            startActivity(intent)
+            // 1. 优先尝试打开高德地图APP导航
+            try {
+                val amapUri = Uri.parse("amapuri://route/plan/?dlat=${itemLatitude}&dlon=${itemLongitude}&dname=${itemTitle}&dev=0&t=0")
+                val amapIntent = Intent(Intent.ACTION_VIEW, amapUri).apply {
+                    setPackage("com.autonavi.minimap")
+                }
+                startActivity(amapIntent)
+                Toast.makeText(this, "正在打开高德地图导航", Toast.LENGTH_SHORT).show()
+                return
+            } catch (e: Exception) {
+                // 高德地图未安装，继续尝试其他方式
+            }
 
-            Toast.makeText(this, "导航已开启", Toast.LENGTH_SHORT).show()
+            // 2. 尝试打开百度地图APP导航
+            try {
+                val baiduUri = Uri.parse("baidumap://map/direction?destination=latlng:${itemLatitude},${itemLongitude}|name:${itemTitle}&mode=walking")
+                val baiduIntent = Intent(Intent.ACTION_VIEW, baiduUri).apply {
+                    setPackage("com.baidu.BaiduMap")
+                }
+                startActivity(baiduIntent)
+                Toast.makeText(this, "正在打开百度地图导航", Toast.LENGTH_SHORT).show()
+                return
+            } catch (e: Exception) {
+                // 百度地图未安装，继续尝试其他方式
+            }
+
+            // 3. 尝试打开腾讯地图APP导航
+            try {
+                val tencentUri = Uri.parse("qqmap://map/routeplan?type=walk&to=${itemTitle}&tocoord=${itemLatitude},${itemLongitude}")
+                val tencentIntent = Intent(Intent.ACTION_VIEW, tencentUri).apply {
+                    setPackage("com.tencent.map")
+                }
+                startActivity(tencentIntent)
+                Toast.makeText(this, "正在打开腾讯地图导航", Toast.LENGTH_SHORT).show()
+                return
+            } catch (e: Exception) {
+                // 腾讯地图未安装，继续尝试其他方式
+            }
+
+            // 4. 使用系统地图（Google Maps或Web地图）
+            try {
+                val geoUri = Uri.parse("geo:${itemLatitude},${itemLongitude}?q=${itemLatitude},${itemLongitude}(${itemTitle})")
+                val geoIntent = Intent(Intent.ACTION_VIEW, geoUri)
+                startActivity(geoIntent)
+                Toast.makeText(this, "正在打开系统地图", Toast.LENGTH_SHORT).show()
+                return
+            } catch (e: Exception) {
+                // 系统地图不可用
+            }
+
+            // 5. 最后尝试使用Web地图
+            try {
+                val webUri = Uri.parse("https://uri.amap.com/marker?position=${itemLongitude},${itemLatitude}&name=${itemTitle}")
+                val webIntent = Intent(Intent.ACTION_VIEW, webUri)
+                startActivity(webIntent)
+                Toast.makeText(this, "正在打开网页地图", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                // 所有方式都失败
+                Toast.makeText(this, "无法打开导航，请安装地图应用（高德地图/百度地图/腾讯地图）", Toast.LENGTH_LONG).show()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(this, "导航开启失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "导航开启失败：${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -416,25 +380,7 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
         getUserLocation()
     }
 
-    /**
-     * 分享位置
-     */
-    private fun shareLocation() {
-        try {
-            val shareText = "我在校园二手交易平台发现了一个物品：$itemTitle\n" +
-                    "位置：${binding.tvLocationName.text}\n" +
-                    "坐标：$itemLatitude, $itemLongitude"
-
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareText)
-            }
-            startActivity(Intent.createChooser(intent, "分享位置"))
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "分享失败", Toast.LENGTH_SHORT).show()
-        }
-    }
+    // 已删除分享位置功能
 
     /**
      * 处理到达目的地
@@ -553,24 +499,23 @@ class ItemLocationActivity : AppCompatActivity(), AMapLocationListener {
 
     override fun onResume() {
         super.onResume()
-        binding.mapView.onResume()
+        // 移除地图生命周期管理
     }
 
     override fun onPause() {
         super.onPause()
-        binding.mapView.onPause()
+        // 移除地图生命周期管理
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        binding.mapView.onDestroy()
         locationClient?.stopLocation()
         locationClient?.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        binding.mapView.onSaveInstanceState(outState)
+        // 移除地图状态保存
     }
 
     // 兼容系统返回键

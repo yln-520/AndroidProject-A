@@ -6,12 +6,7 @@
         android:id="@+id/action_publish"
         android:title="发布"
         android:icon="@android:drawable/ic_input_add"
-        app:showAsAction="ifRoom" />
-
-    <item
-        android:id="@+id/action_radar"
-        android:title="雷达"
-        android:icon="@android:drawable/ic_menu_mylocation"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="ifRoom"
+        app:iconTint="@color/colorOnPrimary" />
 
 </menu>

@@ -33,7 +33,11 @@ interface ItemApi {
     
     @POST("api/favorites/{itemId}")
     suspend fun toggleFavorite(
-        @Header("Authorization") token: String,
+        @Path("itemId") itemId: String
+    ): Response<BaseResponse>
+    
+    @DELETE("api/favorites/{itemId}")
+    suspend fun removeFavorite(
         @Path("itemId") itemId: String
     ): Response<BaseResponse>
 }

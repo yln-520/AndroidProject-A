@@ -285,6 +285,9 @@ class PublishActivity : AppCompatActivity() {
                 val userInfo = tokenManager.getUserInfo()
                 val userId = userInfo["user_id"] ?: "unknown"
                 val username = userInfo["username"] ?: "用户"
+                val token = tokenManager.getToken()
+                
+                android.util.Log.d("PublishActivity", "发布商品: userId=$userId, username=$username, token=${token?.take(20)}...")
                 
                 // 1. 先创建商品（不包含图片）
                 val createRequest = ApiCreateItemRequest(
@@ -301,11 +304,17 @@ class PublishActivity : AppCompatActivity() {
                 
                 var itemId: String? = null
                 try {
+                    android.util.Log.d("PublishActivity", "发送创建商品请求到服务器...")
                     val createResponse = RetrofitClient.apiService.createItem(createRequest)
                     if (createResponse.isSuccessful) {
                         itemId = createResponse.body()?.id
+                        val createdItem = createResponse.body()
+                        android.util.Log.d("PublishActivity", "商品创建成功: itemId=$itemId, publisher.id=${createdItem?.publisher?.id}, publisher.username=${createdItem?.publisher?.username}")
+                    } else {
+                        android.util.Log.e("PublishActivity", "商品创建失败: code=${createResponse.code()}, message=${createResponse.message()}")
                     }
                 } catch (e: Exception) {
+                    android.util.Log.e("PublishActivity", "创建商品异常: ${e.message}", e)
                     e.printStackTrace()
                     // 网络失败，使用本地ID
                 }

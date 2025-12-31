@@ -13,6 +13,7 @@ import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
 import com.fenghaohao.a202305100107.finance.databinding.ActivityMyItemsBinding
 import com.fenghaohao.a202305100107.finance.model.Item
 import com.fenghaohao.a202305100107.finance.ui.detail.ItemDetailActivity
+import com.fenghaohao.a202305100107.finance.utils.TokenManager
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,6 +23,7 @@ class MyItemsActivity : AppCompatActivity() {
     private val database = AppDatabase.getDatabase(this)
     private val itemDao = database.itemDao()
     private lateinit var adapter: ItemAdapter
+    private val tokenManager = TokenManager.getInstance(this)
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,57 +44,220 @@ class MyItemsActivity : AppCompatActivity() {
     }
     
     private fun setupRecyclerView() {
-        adapter = ItemAdapter(emptyList()) { item ->
-            val intent = Intent(this, ItemDetailActivity::class.java)
-            intent.putExtra("item_id", item.id)
-            startActivity(intent)
-        }
+        adapter = ItemAdapter(
+            items = emptyList(),
+            onItemClick = { item ->
+                val intent = Intent(this, ItemDetailActivity::class.java)
+                intent.putExtra("item_id", item.id)
+                startActivity(intent)
+            },
+            onFavoriteClick = null // 我的发布页面不需要收藏功能
+        )
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter
     }
     
     private fun loadMyItems() {
+        if (!tokenManager.isLoggedIn()) {
+            Toast.makeText(this, "请先登录", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        
         lifecycleScope.launch {
             try {
-                // 从本地 Room 数据库加载
-                val localItems = withContext(Dispatchers.IO) {
-                    itemDao.getItems(limit = 200, offset = 0)
-                }
-
-                val uiItems = localItems.map { entity ->
-                    Item(
-                        id = entity.id,
-                        title = entity.title,
-                        description = entity.description,
-                        price = entity.price,
-                        type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                        imageUrl = entity.images.firstOrNull(),
-                        publisher = entity.publisherName,
-                        publishTime = entity.publishTime,
-                        contact = entity.contact,
-                        location = entity.location
-                    )
-                }
-
-                adapter = ItemAdapter(uiItems) { item ->
-                    val intent = Intent(this@MyItemsActivity, ItemDetailActivity::class.java)
-                    intent.putExtra("item_id", item.id)
-                    startActivity(intent)
-                }
-                binding.rvItems.adapter = adapter
+                binding.progressBar.visibility = android.view.View.VISIBLE
                 
-                // 从服务器同步
-                val response = RetrofitClient.apiService.getItems()
-                if (response.isSuccessful) {
+                val userId = tokenManager.getUserInfo()["user_id"] ?: return@launch
+                android.util.Log.d("MyItemsActivity", "开始加载我的发布，当前用户ID: $userId")
+                
+                // 1. 从服务器获取所有商品
+                val response = withContext(Dispatchers.IO) {
+                    try {
+                        RetrofitClient.apiService.getItems(page = 1, limit = 100)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MyItemsActivity", "获取商品列表失败: ${e.message}")
+                        null
+                    }
+                }
+                
+                if (response != null && response.isSuccessful) {
                     val apiItemsResponse = response.body()
-                    apiItemsResponse?.items?.let { items ->
-                        // 这里应该根据当前用户ID过滤，暂时显示所有
-                        Toast.makeText(this@MyItemsActivity, "已加载${items.size}条发布", Toast.LENGTH_SHORT).show()
+                    val allItems = apiItemsResponse?.items ?: emptyList()
+                    android.util.Log.d("MyItemsActivity", "从服务器获取到 ${allItems.size} 条商品")
+                    
+                    // 打印所有商品的发布者ID，用于调试
+                    allItems.forEach { item ->
+                        android.util.Log.d("MyItemsActivity", "商品ID: ${item.id}, 发布者ID: ${item.publisher.id}, 发布者名: ${item.publisher.username}")
+                    }
+                    
+                    // 2. 过滤出当前用户发布的商品（根据publisher.id匹配）
+                    // 处理不同的userId格式：mock_xxx, user_xxx, 或直接匹配
+                    val normalizedUserIdForServer = userId.removePrefix("mock_").removePrefix("user_")
+                    val myItems = allItems.filter { item ->
+                        val publisherId = item.publisher.id
+                        val publisherNormalized = publisherId.removePrefix("mock_").removePrefix("user_")
+                        val matches = publisherId == userId || 
+                        publisherId == "mock_$normalizedUserIdForServer" ||
+                        publisherId == "user_$normalizedUserIdForServer" ||
+                        publisherId == normalizedUserIdForServer ||
+                        publisherNormalized == normalizedUserIdForServer ||
+                        publisherNormalized == userId.removePrefix("mock_").removePrefix("user_")
+                        
+                        if (matches) {
+                            android.util.Log.d("MyItemsActivity", "匹配成功: 商品ID=${item.id}, publisherId=$publisherId, userId=$userId")
+                        }
+                        matches
+                    }
+                    
+                    android.util.Log.d("MyItemsActivity", "当前用户ID: $userId, normalizedUserId: $normalizedUserIdForServer, 找到 ${myItems.size} 条发布")
+                    
+                    // 3. 转换为Item模型
+                    val uiItems = myItems.map { apiItem ->
+                        Item(
+                            id = apiItem.id,
+                            title = apiItem.title,
+                            description = apiItem.description,
+                            price = apiItem.price,
+                            type = if (apiItem.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
+                            imageUrl = apiItem.images.firstOrNull(),
+                            publisher = apiItem.publisher.username,
+                            publishTime = apiItem.publishTime ?: System.currentTimeMillis(),
+                            contact = apiItem.contact ?: "",
+                            location = apiItem.location,
+                            isFavorite = false
+                        )
+                    }
+                    
+                    // 4. 同时从本地数据库加载，合并数据（去重）
+                    val localItems = withContext(Dispatchers.IO) {
+                        itemDao.getItems(limit = 200, offset = 0)
+                    }
+                    android.util.Log.d("MyItemsActivity", "从本地数据库获取到 ${localItems.size} 条商品")
+                    
+                    val normalizedUserIdForLocal = userId.removePrefix("mock_").removePrefix("user_")
+                    val localMyItems = localItems.filter { entity ->
+                        val publisherNormalized = entity.publisherName?.removePrefix("mock_")?.removePrefix("user_") ?: ""
+                        val matches = entity.publisherName == userId ||
+                        entity.publisherName == "mock_$normalizedUserIdForLocal" ||
+                        entity.publisherName == "user_$normalizedUserIdForLocal" ||
+                        entity.publisherName == normalizedUserIdForLocal ||
+                        publisherNormalized == normalizedUserIdForLocal
+                        
+                        if (matches) {
+                            android.util.Log.d("MyItemsActivity", "本地匹配成功: 商品ID=${entity.id}, publisherName=${entity.publisherName}")
+                        }
+                        matches
+                    }.map { entity ->
+                        Item(
+                            id = entity.id,
+                            title = entity.title,
+                            description = entity.description,
+                            price = entity.price,
+                            type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
+                            imageUrl = entity.images.firstOrNull(),
+                            publisher = entity.publisherName ?: "未知",
+                            publishTime = entity.publishTime,
+                            contact = entity.contact,
+                            location = entity.location,
+                            isFavorite = false
+                        )
+                    }
+                    
+                    // 合并服务器和本地数据，按ID去重（优先使用服务器数据）
+                    val allMyItems = (uiItems + localMyItems).distinctBy { it.id }
+                    android.util.Log.d("MyItemsActivity", "合并后共 ${allMyItems.size} 条发布（服务器: ${uiItems.size}, 本地: ${localMyItems.size}）")
+                    
+                    val finalItems = allMyItems
+
+                    adapter = ItemAdapter(
+                        items = finalItems,
+                        onItemClick = { item ->
+                            val intent = Intent(this@MyItemsActivity, ItemDetailActivity::class.java)
+                            intent.putExtra("item_id", item.id)
+                            startActivity(intent)
+                        },
+                        onFavoriteClick = null // 我的发布页面不需要收藏功能
+                    )
+                    binding.rvItems.adapter = adapter
+                    
+                    if (finalItems.isEmpty()) {
+                        binding.tvEmpty.visibility = android.view.View.VISIBLE
+                        binding.tvEmpty.text = "暂无发布"
+                    } else {
+                        binding.tvEmpty.visibility = android.view.View.GONE
+                        android.util.Log.d("MyItemsActivity", "已加载 ${finalItems.size} 条发布")
+                    }
+                } else {
+                    // 如果服务器加载失败，尝试从本地数据库加载
+                    android.util.Log.d("MyItemsActivity", "服务器加载失败，尝试从本地加载")
+                    try {
+                        val localItems = withContext(Dispatchers.IO) {
+                            itemDao.getItems(limit = 200, offset = 0)
+                        }
+                        android.util.Log.d("MyItemsActivity", "从本地数据库获取到 ${localItems.size} 条商品")
+                        
+                        val normalizedUserIdForLocal = userId.removePrefix("mock_").removePrefix("user_")
+                        localItems.forEach { entity ->
+                            android.util.Log.d("MyItemsActivity", "本地商品ID: ${entity.id}, 发布者名: ${entity.publisherName}")
+                        }
+                        
+                        val myLocalItems = localItems.filter { entity ->
+                            val publisherNormalized = entity.publisherName?.removePrefix("mock_")?.removePrefix("user_") ?: ""
+                            val matches = entity.publisherName == userId ||
+                            entity.publisherName == "mock_$normalizedUserIdForLocal" ||
+                            entity.publisherName == "user_$normalizedUserIdForLocal" ||
+                            entity.publisherName == normalizedUserIdForLocal ||
+                            publisherNormalized == normalizedUserIdForLocal
+                            
+                            if (matches) {
+                                android.util.Log.d("MyItemsActivity", "本地匹配成功: 商品ID=${entity.id}, publisherName=${entity.publisherName}")
+                            }
+                            matches
+                        }.map { entity ->
+                            Item(
+                                id = entity.id,
+                                title = entity.title,
+                                description = entity.description,
+                                price = entity.price,
+                                type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
+                                imageUrl = entity.images.firstOrNull(),
+                                publisher = entity.publisherName,
+                                publishTime = entity.publishTime,
+                                contact = entity.contact,
+                                location = entity.location,
+                                isFavorite = false
+                            )
+                        }
+                        
+                        adapter = ItemAdapter(
+                            items = myLocalItems,
+                            onItemClick = { item ->
+                                val intent = Intent(this@MyItemsActivity, ItemDetailActivity::class.java)
+                                intent.putExtra("item_id", item.id)
+                                startActivity(intent)
+                            },
+                            onFavoriteClick = null
+                        )
+                        binding.rvItems.adapter = adapter
+                        
+                        if (myLocalItems.isEmpty()) {
+                            binding.tvEmpty.visibility = android.view.View.VISIBLE
+                            binding.tvEmpty.text = "暂无发布"
+                        } else {
+                            binding.tvEmpty.visibility = android.view.View.GONE
+                            android.util.Log.d("MyItemsActivity", "从本地加载了 ${myLocalItems.size} 条发布")
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("MyItemsActivity", "本地加载失败: ${e.message}")
+                        Toast.makeText(this@MyItemsActivity, "加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(this@MyItemsActivity, "加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally {
+                binding.progressBar.visibility = android.view.View.GONE
             }
         }
     }

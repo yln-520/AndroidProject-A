@@ -382,25 +382,76 @@ class MapActivity : AppCompatActivity(), AMapLocationListener {
     }
 
     /**
-     * 打开高德地图导航
+     * 打开高德地图导航 - 支持多种导航方式
      */
     private fun openAMapNavigation() {
+        val destinationName = String.format(getString(R.string.cabinet_title), cabinetId)
+        
+        // 1. 优先尝试打开高德地图APP导航
         try {
-            // 调用高德地图APP导航
-            val uri = Uri.parse(
+            val amapUri = Uri.parse(
                 "amapuri://route/plan/?dlat=$cabinetLatitude&dlon=$cabinetLongitude" +
-                        "&dname=${String.format(getString(R.string.cabinet_title), cabinetId)}&dev=0&t=1"
+                        "&dname=$destinationName&dev=0&t=1"
             )
-            val intent = Intent(Intent.ACTION_VIEW, uri)
-            intent.setPackage("com.autonavi.minimap")
-            startActivity(intent)
+            val amapIntent = Intent(Intent.ACTION_VIEW, amapUri).apply {
+                setPackage("com.autonavi.minimap")
+            }
+            startActivity(amapIntent)
+            return
         } catch (e: Exception) {
-            // 没有安装高德地图，调用系统地图
-            val uri = Uri.parse(
-                "geo:$cabinetLatitude,$cabinetLongitude?q=$cabinetLatitude,$cabinetLongitude(${String.format(getString(R.string.cabinet_title), cabinetId)})"
+            // 高德地图未安装，继续尝试其他方式
+        }
+
+        // 2. 尝试打开百度地图APP导航
+        try {
+            val baiduUri = Uri.parse(
+                "baidumap://map/direction?destination=latlng:$cabinetLatitude,$cabinetLongitude|name:$destinationName&mode=walking"
             )
-            val intent = Intent(Intent.ACTION_VIEW, uri)
-            startActivity(intent)
+            val baiduIntent = Intent(Intent.ACTION_VIEW, baiduUri).apply {
+                setPackage("com.baidu.BaiduMap")
+            }
+            startActivity(baiduIntent)
+            return
+        } catch (e: Exception) {
+            // 百度地图未安装，继续尝试其他方式
+        }
+
+        // 3. 尝试打开腾讯地图APP导航
+        try {
+            val tencentUri = Uri.parse(
+                "qqmap://map/routeplan?type=walk&to=$destinationName&tocoord=$cabinetLatitude,$cabinetLongitude"
+            )
+            val tencentIntent = Intent(Intent.ACTION_VIEW, tencentUri).apply {
+                setPackage("com.tencent.map")
+            }
+            startActivity(tencentIntent)
+            return
+        } catch (e: Exception) {
+            // 腾讯地图未安装，继续尝试其他方式
+        }
+
+        // 4. 使用系统地图（Google Maps或Web地图）
+        try {
+            val geoUri = Uri.parse(
+                "geo:$cabinetLatitude,$cabinetLongitude?q=$cabinetLatitude,$cabinetLongitude($destinationName)"
+            )
+            val geoIntent = Intent(Intent.ACTION_VIEW, geoUri)
+            startActivity(geoIntent)
+            return
+        } catch (e: Exception) {
+            // 系统地图不可用
+        }
+
+        // 5. 最后尝试使用Web地图
+        try {
+            val webUri = Uri.parse(
+                "https://uri.amap.com/marker?position=$cabinetLongitude,$cabinetLatitude&name=$destinationName"
+            )
+            val webIntent = Intent(Intent.ACTION_VIEW, webUri)
+            startActivity(webIntent)
+        } catch (e: Exception) {
+            // 所有方式都失败
+            Toast.makeText(this, "无法打开导航，请安装地图应用（高德地图/百度地图/腾讯地图）", Toast.LENGTH_LONG).show()
         }
     }
 

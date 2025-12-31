@@ -3,6 +3,7 @@ package com.fenghaohao.a202305100107.finance.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -17,7 +18,8 @@ import java.util.*
  */
 class ItemAdapter(
     private val items: List<Item>,
-    private val onItemClick: (Item) -> Unit
+    private val onItemClick: (Item) -> Unit,
+    private val onFavoriteClick: ((Item) -> Unit)? = null
 ) : RecyclerView.Adapter<ItemAdapter.ItemViewHolder>() {
 
     private val dateFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
@@ -42,6 +44,7 @@ class ItemAdapter(
         private val tvTime: TextView = itemView.findViewById(R.id.tvItemTime)
         private val tvType: TextView = itemView.findViewById(R.id.tvItemType)
         private val ivImage: ImageView? = itemView.findViewById(R.id.ivItemImage)
+        private val btnFavorite: ImageButton? = itemView.findViewById(R.id.btnFavorite)
 
         fun bind(item: Item) {
             tvTitle.text = item.title
@@ -76,6 +79,28 @@ class ItemAdapter(
             }
 
             itemView.setOnClickListener { onItemClick(item) }
+            
+            // 设置收藏按钮
+            btnFavorite?.setOnClickListener { view ->
+                view.isEnabled = false // 防止重复点击
+                onFavoriteClick?.invoke(item)
+                view.isEnabled = true
+            }
+            
+            // 更新收藏按钮状态
+            updateFavoriteButton(item)
+        }
+        
+        private fun updateFavoriteButton(item: Item) {
+            btnFavorite?.let { btn ->
+                if (item.isFavorite) {
+                    btn.setImageResource(android.R.drawable.star_big_on)
+                    btn.contentDescription = "已收藏"
+                } else {
+                    btn.setImageResource(android.R.drawable.star_big_off)
+                    btn.contentDescription = "收藏"
+                }
+            }
         }
     }
 }

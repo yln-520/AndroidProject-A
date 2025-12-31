@@ -7,23 +7,30 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- 顶部工具栏 -->
-        <androidx.appcompat.widget.Toolbar
+        <!-- 顶部工具栏 - Material Design 3风格 -->
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="?attr/colorPrimary"
             app:title="@string/home_title"
-            app:titleTextColor="@color/white" />
+            app:titleTextColor="@color/colorOnPrimary"
+            app:elevation="4dp" />
 
-        <!-- 搜索框 -->
+        <!-- 搜索框 - Material Design 3风格 -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilSearch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="8dp"
+            android:layout_margin="12dp"
             app:boxStrokeColor="@color/colorPrimary"
-            app:hintEnabled="false">
+            app:boxCornerRadiusTopStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusBottomEnd="12dp"
+            app:hintEnabled="false"
+            app:startIconDrawable="@android:drawable/ic_menu_search"
+            app:startIconTint="@color/colorPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSearch"
@@ -31,78 +38,92 @@
                 android:layout_height="wrap_content"
                 android:hint="搜索商品..."
                 android:inputType="text"
-                android:imeOptions="actionSearch" />
+                android:imeOptions="actionSearch"
+                android:textSize="14sp" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 排序按钮 -->
+        <!-- 排序按钮 - Material Design 3风格 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:padding="8dp"
-            android:background="@color/white">
+            android:padding="12dp"
+            android:background="@color/colorSurface"
+            android:elevation="2dp">
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSortPrice"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="价格排序"
-                android:layout_marginEnd="2dp" />
+                android:layout_marginEnd="6dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                app:cornerRadius="8dp"
+                app:strokeWidth="1dp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSortTime"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="时间排序"
-                android:layout_marginStart="2dp"
-                android:layout_marginEnd="2dp" />
-
-            <Button
-                android:id="@+id/btnNavigation"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/item_radar"
-                android:layout_marginStart="2dp" />
+                android:layout_marginStart="6dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                app:cornerRadius="8dp"
+                app:strokeWidth="1dp" />
 
         </LinearLayout>
 
-        <!-- 分类标签 -->
+        <!-- 分类标签 - Material Design 3风格 -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
-            android:paddingVertical="8dp">
+            android:background="@color/colorSurface"
+            android:paddingVertical="12dp"
+            android:elevation="1dp">
 
             <LinearLayout
                 android:id="@+id/llCategory"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:paddingHorizontal="8dp">
+                android:paddingHorizontal="12dp">
 
-                <Button
+                <com.google.android.material.chip.Chip
                     android:id="@+id/btnAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="全部"
-                    android:layout_marginEnd="8dp" />
+                    android:layout_marginEnd="8dp"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    app:chipBackgroundColor="@color/colorPrimary"
+                    app:chipStrokeWidth="0dp"
+                    app:chipCornerRadius="16dp" />
 
-                <Button
+                <com.google.android.material.chip.Chip
                     android:id="@+id/btnProduct"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="商品"
-                    android:layout_marginEnd="8dp" />
+                    android:layout_marginEnd="8dp"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    app:chipBackgroundColor="@color/colorSurface"
+                    app:chipStrokeColor="@color/colorPrimary"
+                    app:chipStrokeWidth="1dp"
+                    app:chipCornerRadius="16dp" />
 
-                <Button
+                <com.google.android.material.chip.Chip
                     android:id="@+id/btnLostFound"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="失物招领" />
+                    android:text="失物招领"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    app:chipBackgroundColor="@color/colorSurface"
+                    app:chipStrokeColor="@color/colorPrimary"
+                    app:chipStrokeWidth="1dp"
+                    app:chipCornerRadius="16dp" />
 
             </LinearLayout>
         </HorizontalScrollView>
@@ -113,18 +134,23 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:padding="8dp"
-            android:clipToPadding="false" />
+            android:padding="12dp"
+            android:clipToPadding="false"
+            android:background="@color/colorBackground" />
 
-        <!-- 发布按钮（浮动按钮） -->
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <!-- 发布按钮（浮动按钮）- Material Design 3风格 -->
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fabPublish"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
-            android:src="@android:drawable/ic_input_add"
-            app:tint="@color/white" />
+            android:layout_margin="20dp"
+            android:text="发布"
+            android:textColor="@color/colorOnPrimary"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconTint="@color/colorOnPrimary"
+            app:cornerRadius="16dp"
+            app:elevation="6dp" />
 
     </LinearLayout>
 </layout>

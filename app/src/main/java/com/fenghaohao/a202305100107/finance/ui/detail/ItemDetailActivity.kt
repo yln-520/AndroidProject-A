@@ -73,15 +73,60 @@ class ItemDetailActivity : AppCompatActivity() {
 
         binding.btnContact.setOnClickListener {
             // 打开聊天界面
-            currentItem?.let { item ->
+            val item = currentItem
+            if (item != null) {
                 val receiverId = item.publisher.id
+                val receiverName = item.publisher.username
+                val currentUserId = TokenManager.getInstance(this).getUserInfo()["user_id"]
+                val currentToken = TokenManager.getInstance(this).getToken()
+                
+                android.util.Log.d("ItemDetailActivity", "=== 联系卖家调试信息 ===")
+                android.util.Log.d("ItemDetailActivity", "当前登录用户ID: $currentUserId")
+                android.util.Log.d("ItemDetailActivity", "当前Token: ${currentToken?.take(30)}...")
+                android.util.Log.d("ItemDetailActivity", "商品ID: ${item.id}")
+                android.util.Log.d("ItemDetailActivity", "发布者ID: $receiverId")
+                android.util.Log.d("ItemDetailActivity", "发布者用户名: $receiverName")
+                android.util.Log.d("ItemDetailActivity", "是否相同: ${currentUserId == receiverId}")
+                
+                // 验证接收者信息
+                if (receiverId.isNullOrBlank() || receiverId == "unknown" || receiverId == "user_unknown") {
+                    android.util.Log.w("ItemDetailActivity", "无效的receiverId: $receiverId，尝试从本地数据库加载")
+                    // 如果服务器数据无效，尝试从本地数据库加载
+                    loadItemFromLocalAndContact()
+                    return@setOnClickListener
+                }
+                
+                // 检查是否是自己发布的商品
+                val normalizedCurrentUserId = currentUserId?.removePrefix("mock_")?.removePrefix("user_") ?: ""
+                val normalizedReceiverId = receiverId.removePrefix("mock_").removePrefix("user_")
+                
+                val isOwnItem = currentUserId == receiverId || 
+                                normalizedCurrentUserId == normalizedReceiverId ||
+                                receiverId == "user_$normalizedCurrentUserId" ||
+                                receiverId == "mock_$normalizedCurrentUserId"
+                
+                android.util.Log.d("ItemDetailActivity", "标准化后比较: currentUserId=$normalizedCurrentUserId, receiverId=$normalizedReceiverId, 是否相同: $isOwnItem")
+                
+                if (isOwnItem) {
+                    // 如果是自己发布的商品，显示提示或打开聊天（允许自己给自己发消息，用于测试）
+                    android.util.Log.d("ItemDetailActivity", "这是自己发布的商品，允许打开聊天")
+                    // 可以显示提示，但仍然允许打开聊天
+                    Toast.makeText(this, "这是您发布的商品，可以查看相关消息", Toast.LENGTH_SHORT).show()
+                } else {
+                    android.util.Log.d("ItemDetailActivity", "这是其他用户发布的商品，打开聊天")
+                }
+                
+                android.util.Log.d("ItemDetailActivity", "打开聊天: receiverId=$receiverId, receiverName=$receiverName, currentUserId=$currentUserId")
+                
                 val intent = Intent(this, com.fenghaohao.a202305100107.finance.ui.chat.ChatActivity::class.java)
                 intent.putExtra("receiver_id", receiverId)
-                intent.putExtra("receiver_name", item.publisher.username)
+                intent.putExtra("receiver_name", receiverName ?: "用户")
                 intent.putExtra("item_id", item.id)
                 startActivity(intent)
-            } ?: run {
-                Toast.makeText(this, "无法获取卖家信息", Toast.LENGTH_SHORT).show()
+            } else {
+                android.util.Log.w("ItemDetailActivity", "currentItem为null，尝试从本地数据库加载")
+                // 如果currentItem为null，尝试从本地数据库加载
+                loadItemFromLocalAndContact()
             }
         }
 
@@ -105,17 +150,21 @@ class ItemDetailActivity : AppCompatActivity() {
                 val response = RetrofitClient.apiService.getItemDetail(id)
                 if (response.isSuccessful) {
                     response.body()?.let { itemResponse ->
+                        android.util.Log.d("ItemDetailActivity", "从服务器加载商品详情成功: id=${itemResponse.id}, publisher.id=${itemResponse.publisher.id}, publisher.username=${itemResponse.publisher.username}")
                         displayItem(itemResponse)
                         checkFavorite()
                     } ?: run {
+                        android.util.Log.w("ItemDetailActivity", "服务器返回空数据")
                         // 服务器返回空数据时使用Mock数据
                         loadMockItemDetail(id)
                     }
                 } else {
+                    android.util.Log.e("ItemDetailActivity", "服务器请求失败: code=${response.code()}, message=${response.message()}")
                     // 网络请求失败时使用Mock数据
                     loadMockItemDetail(id)
                 }
             } catch (e: Exception) {
+                android.util.Log.e("ItemDetailActivity", "加载商品详情异常: ${e.message}", e)
                 e.printStackTrace()
                 // 网络异常时使用Mock数据
                 loadMockItemDetail(id)
@@ -140,9 +189,16 @@ class ItemDetailActivity : AppCompatActivity() {
 
     private fun displayItem(item: com.fenghaohao.a202305100107.finance.data.model.ApiItemResponse) {
         currentItem = item
+        val currentUserId = TokenManager.getInstance(this).getUserInfo()["user_id"]
+        android.util.Log.d("ItemDetailActivity", "=== 显示商品详情 ===")
+        android.util.Log.d("ItemDetailActivity", "商品ID: ${item.id}")
+        android.util.Log.d("ItemDetailActivity", "发布者ID: ${item.publisher.id}")
+        android.util.Log.d("ItemDetailActivity", "发布者用户名: ${item.publisher.username}")
+        android.util.Log.d("ItemDetailActivity", "当前登录用户ID: $currentUserId")
+        android.util.Log.d("ItemDetailActivity", "是否相同: ${currentUserId == item.publisher.id}")
         binding.tvTitle.text = item.title
         binding.tvDescription.text = item.description
-        binding.tvPublisher.text = "发布者: ${item.publisher.username}"
+        binding.tvPublisher.text = "发布者: ${item.publisher.username} (ID: ${item.publisher.id})"
         binding.tvContact.text = "联系方式: ${item.contact}"
         binding.tvLocation.text = item.location ?: "未提供位置"
 
@@ -239,6 +295,44 @@ class ItemDetailActivity : AppCompatActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, getString(R.string.open_map_failed, e.message ?: "未知错误"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * 从本地数据库加载商品信息并打开聊天
+     */
+    private fun loadItemFromLocalAndContact() {
+        val id = itemId ?: return
+        
+        lifecycleScope.launch {
+            try {
+                val itemEntity = withContext(Dispatchers.IO) {
+                    database.itemDao().getItemById(id)
+                }
+                
+                if (itemEntity != null) {
+                    val receiverId = itemEntity.publisherId
+                    val receiverName = itemEntity.publisherName
+                    
+                    android.util.Log.d("ItemDetailActivity", "从本地数据库加载: receiverId=$receiverId, receiverName=$receiverName")
+                    
+                    if (receiverId.isNullOrBlank() || receiverId == "unknown" || receiverId == "user_unknown") {
+                        Toast.makeText(this@ItemDetailActivity, "无法获取卖家信息：本地数据中缺少发布者信息", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    
+                    val intent = Intent(this@ItemDetailActivity, com.fenghaohao.a202305100107.finance.ui.chat.ChatActivity::class.java)
+                    intent.putExtra("receiver_id", receiverId)
+                    intent.putExtra("receiver_name", receiverName ?: "用户")
+                    intent.putExtra("item_id", id)
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this@ItemDetailActivity, "无法获取商品信息，请稍后重试", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(this@ItemDetailActivity, "加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

@@ -77,40 +77,34 @@
             android:exported="false"
             android:theme="@style/AppTheme.Finance.Detail" />
 
-        <!-- 聊天页 -->
+        <!-- 聊天页 - 使用无ActionBar主题 -->
         <activity
             android:name=".ui.chat.ChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/AppTheme.Finance.Chat" />
 
         <!-- 地图页 -->
         <activity
             android:name=".ui.map.MapActivity"
             android:exported="false" />
 
-        <!-- 物品位置页 -->
+        <!-- 物品位置页 - 使用无ActionBar主题 -->
         <activity
             android:name=".ui.map.ItemLocationActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/AppTheme.Finance.Detail" />
 
-        <!-- 物品雷达页 -->
+        <!-- 我的发布页 - 使用无ActionBar主题 -->
         <activity
-            android:name=".ui.map.ItemRadarActivity"
-            android:exported="false" />
+            android:name=".ui.mine.MyItemsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Finance.Chat" />
 
-        <!-- 雷达测试页 -->
+        <!-- 我的收藏页 - 使用无ActionBar主题 -->
         <activity
-            android:name=".test.RadarTestActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- API 测试页 -->
-        <activity
-            android:name=".ui.test.ApiTestActivity"
-            android:exported="false" />
+            android:name=".ui.mine.FavoritesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Finance.Chat" />
     </application>
 
 </manifest>

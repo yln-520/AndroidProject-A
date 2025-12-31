@@ -102,6 +102,18 @@
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray" />
 
+            <!-- 收藏按钮 -->
+            <ImageButton
+                android:id="@+id/btnFavorite"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="收藏"
+                android:src="@android:drawable/star_big_off"
+                android:scaleType="fitCenter"
+                android:padding="2dp" />
+
         </LinearLayout>
 
     </LinearLayout>

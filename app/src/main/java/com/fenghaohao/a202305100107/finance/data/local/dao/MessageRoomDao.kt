@@ -55,5 +55,16 @@ interface MessageRoomDao {
     
     @Query("UPDATE messages SET synced = 1 WHERE id = :messageId")
     suspend fun markAsSynced(messageId: String)
+    
+    /**
+     * 获取所有包含指定用户的消息（作为发送者或接收者）
+     * 用于显示会话列表
+     */
+    @Query("""
+        SELECT * FROM messages 
+        WHERE senderId = :userId OR receiverId = :userId
+        ORDER BY timestamp DESC
+    """)
+    suspend fun getAllMessagesByUserId(userId: String): List<MessageEntity>
 }
 

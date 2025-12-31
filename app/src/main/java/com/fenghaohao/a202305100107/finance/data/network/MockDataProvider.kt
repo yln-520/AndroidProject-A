@@ -157,7 +157,7 @@ object MockDataProvider {
                 price = null,
                 type = "PRODUCT",
                 publisher = UserResponse(
-                    id = "unknown",
+                    id = "user_unknown",
                     username = "未知用户",
                     email = "unknown@example.com",
                     phone = "",
