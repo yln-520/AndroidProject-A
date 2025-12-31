@@ -79,6 +79,17 @@ class MineFragment : Fragment() {
             }
         }
 
+        // API 测试
+        binding.menuApiTest.setOnClickListener {
+            try {
+                val intent = Intent(requireContext(), com.fenghaohao.a202305100107.finance.ui.test.ApiTestActivity::class.java)
+                startActivity(intent)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(requireContext(), "打开失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         // 设置
         binding.menuSettings.setOnClickListener {
             Toast.makeText(requireContext(), "设置功能开发中", Toast.LENGTH_SHORT).show()
