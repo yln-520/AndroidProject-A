@@ -54,16 +54,69 @@ class ItemAdapter(
             tvTime.text = dateFormat.format(Date(item.publishTime))
             
             // 加载图片 - 使用imageUrl字段（String?类型）
-            if (item.imageUrl != null && ivImage != null) {
+            // 支持本地文件路径（file://）和网络URL
+            if (ivImage != null) {
                 ivImage.visibility = View.VISIBLE
-                Glide.with(itemView.context)
-                    .load(item.imageUrl)
-                    .placeholder(R.drawable.ic_launcher_background)
-                    .error(R.drawable.ic_launcher_background)
-                    .centerCrop()
-                    .into(ivImage)
-            } else if (ivImage != null) {
-                ivImage.visibility = View.GONE
+                if (item.imageUrl != null && item.imageUrl.isNotBlank()) {
+                    // 有图片URL或本地文件路径，加载图片
+                    val imagePath = item.imageUrl.trim()
+                    android.util.Log.d("ItemAdapter", "加载图片: itemId=${item.id}, imageUrl=$imagePath")
+                    
+                    val loadPath = if (imagePath.startsWith("file://")) {
+                        // 本地文件路径，检查文件是否存在
+                        val filePath = imagePath.removePrefix("file://")
+                        val file = java.io.File(filePath)
+                        if (file.exists() && file.canRead()) {
+                            android.util.Log.d("ItemAdapter", "本地图片文件存在: $filePath")
+                            filePath
+                        } else {
+                            android.util.Log.w("ItemAdapter", "本地图片文件不存在或不可读: $filePath, exists=${file.exists()}, canRead=${file.canRead()}")
+                            // 尝试通过itemId查找图片文件（可能ID改变了）
+                            val imagesDir = java.io.File(itemView.context.filesDir, "item_images")
+                            if (imagesDir.exists()) {
+                                val alternativeFiles = imagesDir.listFiles()?.filter { f ->
+                                    f.name.contains(item.id) || f.name.startsWith(item.id.split("_").firstOrNull() ?: "")
+                                } ?: emptyList()
+                                if (alternativeFiles.isNotEmpty()) {
+                                    val altFile = alternativeFiles.first()
+                                    android.util.Log.d("ItemAdapter", "找到替代图片文件: ${altFile.absolutePath}")
+                                    altFile.absolutePath
+                                } else {
+                                    null
+                                }
+                            } else {
+                                null
+                            }
+                        }
+                    } else {
+                        // 网络URL或相对路径
+                        android.util.Log.d("ItemAdapter", "使用网络URL: $imagePath")
+                        imagePath
+                    }
+                    
+                    if (loadPath != null) {
+                        Glide.with(itemView.context)
+                            .load(loadPath)
+                            .placeholder(R.drawable.placeholder_avatar)
+                            .error(R.drawable.placeholder_avatar)
+                            .centerCrop()
+                            .into(ivImage)
+                    } else {
+                        // 文件不存在，显示占位图
+                        android.util.Log.w("ItemAdapter", "无法加载图片，使用占位图: itemId=${item.id}")
+                        Glide.with(itemView.context)
+                            .load(R.drawable.placeholder_avatar)
+                            .centerCrop()
+                            .into(ivImage)
+                    }
+                } else {
+                    // 没有图片，显示占位图
+                    android.util.Log.d("ItemAdapter", "没有图片URL: itemId=${item.id}")
+                    Glide.with(itemView.context)
+                        .load(R.drawable.placeholder_avatar)
+                        .centerCrop()
+                        .into(ivImage)
+                }
             }
             
             when (item.type) {

@@ -73,6 +73,12 @@ interface ItemRoomDao {
     @Query("DELETE FROM items WHERE id = :itemId")
     suspend fun deleteItemById(itemId: String)
     
+    @Query("DELETE FROM items WHERE publisherId = :publisherId")
+    suspend fun deleteItemsByPublisherId(publisherId: String)
+    
+    @Query("DELETE FROM items WHERE publisherName = :publisherName")
+    suspend fun deleteItemsByPublisherName(publisherName: String)
+    
     @Query("SELECT * FROM items WHERE synced = 0")
     suspend fun getUnsyncedItems(): List<ItemEntity>
     

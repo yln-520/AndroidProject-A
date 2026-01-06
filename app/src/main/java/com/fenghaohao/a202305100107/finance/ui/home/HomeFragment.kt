@@ -218,9 +218,23 @@ class HomeFragment : Fragment() {
                         val apiItemsResponse = response.body()
                         val serverItems = apiItemsResponse?.items ?: emptyList()
                         
+                        // 获取baseUrl用于拼接相对路径的图片URL
+                        val baseUrl = com.fenghaohao.a202305100107.finance.utils.NetworkConfigHelper.getBaseUrl(requireContext())
+                        
                         serverItems.forEach { apiItem ->
                             // 检查是否已存在（避免重复）
                             if (allDataItems.none { it.id == apiItem.id }) {
+                                // 过滤空字符串，取第一个有效的图片URL
+                                // 如果是相对路径（以/开头），拼接baseUrl
+                                val rawImageUrl = apiItem.images.firstOrNull { it.isNotBlank() }
+                                val imageUrl = if (rawImageUrl != null && rawImageUrl.startsWith("/")) {
+                                    // 相对路径，拼接baseUrl
+                                    val base = baseUrl.removeSuffix("/")
+                                    "$base$rawImageUrl"
+                                } else {
+                                    rawImageUrl
+                                }
+                                
                                 allDataItems.add(
                                     Item(
                                         id = apiItem.id,
@@ -228,7 +242,7 @@ class HomeFragment : Fragment() {
                                         description = apiItem.description,
                                         price = apiItem.price,
                                         type = if (apiItem.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                                        imageUrl = apiItem.images.firstOrNull(),
+                                        imageUrl = imageUrl,
                                         publisher = apiItem.publisher.username,
                                         publishTime = apiItem.publishTime ?: System.currentTimeMillis(),
                                         contact = apiItem.contact ?: "",
@@ -255,6 +269,8 @@ class HomeFragment : Fragment() {
                     localItems.forEach { entity ->
                         // 检查是否已存在（避免重复）
                         if (allDataItems.none { it.id == entity.id }) {
+                            // 过滤空字符串，取第一个有效的图片URL
+                            val imageUrl = entity.images.firstOrNull { it.isNotBlank() }
                             allDataItems.add(
                                 Item(
                                     id = entity.id,
@@ -262,7 +278,7 @@ class HomeFragment : Fragment() {
                                     description = entity.description,
                                     price = entity.price,
                                     type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                                    imageUrl = entity.images.firstOrNull(),
+                                    imageUrl = imageUrl,
                                     publisher = entity.publisherName,
                                     publishTime = entity.publishTime,
                                     contact = entity.contact,
@@ -330,77 +346,77 @@ class HomeFragment : Fragment() {
         return listOf(
             Item(
                 id = "1",
-                title = "二手笔记本电脑",
-                description = "9成新，配置良好，运行流畅，适合学习办公使用",
-                price = 2500.0,
+                title = "MacBook Pro 13寸",
+                description = "2021款M1芯片，16GB内存，512GB存储。主要用于编程学习，运行流畅，电池健康度95%。因换新电脑出售，包装盒和充电器齐全。",
+                price = 6800.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "张三",
+                publisher = "冯浩浩",
                 publishTime = System.currentTimeMillis() - 3600000,
-                contact = "13800138000",
+                contact = "微信: fhh202305100107",
                 location = "宿舍楼A座"
             ),
             Item(
                 id = "2",
-                title = "丢失的校园卡",
-                description = "在图书馆附近丢失，卡号：202305100107，拾到请联系",
+                title = "寻找丢失的校园卡",
+                description = "今天下午在图书馆三楼自习区丢失，学号：202305100107，姓名：冯浩浩。卡套是蓝色的，里面有饭卡和门禁卡。拾到请联系，非常感谢！",
                 price = null,
                 type = Item.ItemType.LOST_FOUND,
-                publisher = "李四",
+                publisher = "冯浩浩",
                 publishTime = System.currentTimeMillis() - 7200000,
-                contact = "QQ: 123456789",
+                contact = "电话: 13800138000 或 微信: fhh202305100107",
                 location = "图书馆"
             ),
             Item(
                 id = "3",
-                title = "二手自行车",
-                description = "7成新，功能正常，价格可议",
-                price = 300.0,
+                title = "山地自行车",
+                description = "美利达公爵600，21速变速，前后碟刹。骑了两年，保养良好，适合校园代步。送锁和打气筒。",
+                price = 800.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "王五",
+                publisher = "陈同学",
                 publishTime = System.currentTimeMillis() - 10800000,
-                contact = "微信: wangwu123",
+                contact = "微信: chen_student",
                 location = "教学楼"
             ),
             Item(
                 id = "4",
-                title = "寻找丢失的钥匙",
-                description = "一串钥匙，包含宿舍钥匙和教室钥匙，拾到请归还",
+                title = "丢失的宿舍钥匙",
+                description = "昨天在食堂吃饭时可能掉落了，是一串钥匙，包含宿舍A座301的钥匙和一把小钥匙。拾到请联系，必有感谢！",
                 price = null,
                 type = Item.ItemType.LOST_FOUND,
-                publisher = "赵六",
+                publisher = "刘同学",
                 publishTime = System.currentTimeMillis() - 14400000,
-                contact = "电话: 13900139000",
+                contact = "电话: 13600136000",
                 location = "食堂"
             ),
             Item(
                 id = "5",
-                title = "篮球出售",
-                description = "斯伯丁篮球，几乎全新，适合篮球爱好者",
-                price = 150.0,
+                title = "篮球和球鞋",
+                description = "斯伯丁TF-1000篮球，几乎全新，只打过几次。还有一双42码的篮球鞋，适合打球的同学。一起买更优惠。",
+                price = 280.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "钱七",
+                publisher = "张同学",
                 publishTime = System.currentTimeMillis() - 18000000,
-                contact = "微信: qianqi456",
+                contact = "微信: zhang_basketball",
                 location = "体育馆"
             ),
             Item(
                 id = "6",
-                title = "实验报告模板",
-                description = "物理实验报告模板，格式规范，可直接使用",
-                price = 20.0,
+                title = "大学物理实验报告",
+                description = "上学期整理的物理实验报告，包含所有实验的详细记录和数据分析。格式规范，可以直接参考。适合需要补实验报告的同学。",
+                price = 35.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "孙八",
+                publisher = "王同学",
                 publishTime = System.currentTimeMillis() - 21600000,
                 contact = "QQ: 87654321",
                 location = "实验楼"
             ),
             Item(
                 id = "7",
-                title = "二手手机",
-                description = "iPhone 12，8成新，功能完好，无拆修",
-                price = 2800.0,
+                title = "iPhone 13 Pro",
+                description = "128GB，深空灰色，9成新，无拆修，功能完好。原装充电器和数据线都在。因换新手机出售。",
+                price = 4200.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "周九",
+                publisher = "周同学",
                 publishTime = System.currentTimeMillis() - 25200000,
                 contact = "电话: 13700137000",
                 location = "宿舍楼B座"
@@ -408,21 +424,21 @@ class HomeFragment : Fragment() {
             Item(
                 id = "8",
                 title = "丢失的眼镜",
-                description = "黑色框架眼镜，在食堂丢失，拾到请联系",
+                description = "黑色半框眼镜，在食堂二楼丢失。镜框是金属的，镜片是防蓝光的。拾到请联系，很重要！",
                 price = null,
                 type = Item.ItemType.LOST_FOUND,
-                publisher = "吴十",
+                publisher = "吴同学",
                 publishTime = System.currentTimeMillis() - 28800000,
-                contact = "微信: wushi789",
+                contact = "微信: wu_glasses",
                 location = "食堂"
             ),
             Item(
                 id = "9",
-                title = "考研资料",
-                description = "数学、英语、政治全套复习资料，包含真题和笔记",
-                price = 120.0,
+                title = "考研数学复习资料",
+                description = "张宇18讲、1000题、真题解析全套，还有自己整理的错题本和笔记。已经上岸，资料转给需要的同学。",
+                price = 150.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "郑十一",
+                publisher = "郑同学",
                 publishTime = System.currentTimeMillis() - 32400000,
                 contact = "QQ: 111111111",
                 location = "图书馆"
@@ -430,32 +446,32 @@ class HomeFragment : Fragment() {
             Item(
                 id = "10",
                 title = "寻找丢失的书包",
-                description = "黑色双肩包，内有课本和笔记本，拾到请归还",
+                description = "黑色Nike双肩包，昨天在教学楼A座丢失。里面有高数课本、笔记本和一支黑色水笔。拾到请联系，谢谢！",
                 price = null,
                 type = Item.ItemType.LOST_FOUND,
-                publisher = "王十二",
+                publisher = "王同学",
                 publishTime = System.currentTimeMillis() - 36000000,
                 contact = "电话: 13600136000",
                 location = "教学楼"
             ),
             Item(
                 id = "11",
-                title = "吉他出售",
-                description = "民谣吉他，9成新，音色优美，适合初学者",
-                price = 450.0,
+                title = "民谣吉他",
+                description = "雅马哈F310，9成新，音色不错，适合初学者。送调音器和备用琴弦。因为要专心学习，所以出售。",
+                price = 580.0,
                 type = Item.ItemType.PRODUCT,
-                publisher = "李十三",
+                publisher = "李同学",
                 publishTime = System.currentTimeMillis() - 39600000,
-                contact = "微信: lishisan123",
+                contact = "微信: li_guitar",
                 location = "宿舍楼C座"
             ),
             Item(
                 id = "12",
                 title = "丢失的U盘",
-                description = "32GB U盘，内有重要文件，拾到请联系，必有重谢",
+                description = "32GB SanDisk U盘，在计算机实验室丢失。里面有课程作业和项目代码，非常重要！拾到请联系，必有重谢！",
                 price = null,
                 type = Item.ItemType.LOST_FOUND,
-                publisher = "张十四",
+                publisher = "张同学",
                 publishTime = System.currentTimeMillis() - 43200000,
                 contact = "QQ: 222222222",
                 location = "计算机实验室"

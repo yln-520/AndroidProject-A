@@ -15,7 +15,7 @@ import com.fenghaohao.a202305100107.finance.utils.TokenManager
  * 启动页（Splash Activity）
  * 
  * 功能：
- * 1. 显示应用LOGO和品牌信息
+// * 1. 显示应用LOGO和品牌信息
  * 2. 展示学号和姓名（从TokenManager获取用户信息）
  * 3. 播放背景视频（可选）
  * 4. 自动跳转到首页或登录页

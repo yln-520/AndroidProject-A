@@ -212,10 +212,24 @@ class ItemDetailActivity : AppCompatActivity() {
 
         // 加载图片（空安全处理）
         if (item.images.isNotEmpty()) {
+            val imageUrl = item.images[0]
+            // 如果是相对路径，拼接baseUrl
+            val fullImageUrl = if (imageUrl.startsWith("/")) {
+                val baseUrl = com.fenghaohao.a202305100107.finance.utils.NetworkConfigHelper.getBaseUrl(this).removeSuffix("/")
+                "$baseUrl$imageUrl"
+            } else {
+                imageUrl
+            }
+            
             Glide.with(this)
-                .load(item.images[0])
-                .placeholder(R.drawable.ic_launcher_background)
-                .error(R.drawable.ic_launcher_background) // 添加错误占位图
+                .load(fullImageUrl)
+                .placeholder(R.drawable.placeholder_avatar)
+                .error(R.drawable.placeholder_avatar)
+                .into(binding.ivImage)
+        } else {
+            // 没有图片，显示占位图
+            Glide.with(this)
+                .load(R.drawable.placeholder_avatar)
                 .into(binding.ivImage)
         }
 

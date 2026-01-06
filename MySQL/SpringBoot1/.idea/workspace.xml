@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="2a48cf1f-e0a6-45a7-aa36-327d400e0024" name="更改" comment="">
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/AndroidManifest.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/AndroidManifest.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/FinanceApplication.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/FinanceApplication.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/data/repository/FavoriteRepository.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/data/repository/FavoriteRepository.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/chat/ChatActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/chat/ChatActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/detail/ItemDetailActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/detail/ItemDetailActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/map/ItemLocationActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/map/ItemLocationActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/mine/MineFragment.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/mine/MineFragment.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/mine/MyItemsActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/ui/mine/MyItemsActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/utils/FavoriteSyncWorker.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/java/com/fenghaohao/a202305100107/finance/utils/FavoriteSyncWorker.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/res/layout/fragment_mine.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/res/layout/fragment_mine.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../app/src/main/res/xml/network_security_config.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../../app/src/main/res/xml/network_security_config.xml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../.." />
+  </component>
+  <component name="MavenImportPreferences">
+    <option name="generalSettings">
+      <MavenGeneralSettings>
+        <option name="customMavenHome" value="D:\maven\apache-maven-3.9.9" />
+        <option name="localRepository" value="D:\maven\apache-maven-3.9.9\mvn_repo" />
+        <option name="mavenHomeTypeForPersistence" value="CUSTOM" />
+        <option name="userSettingsFile" value="D:\maven\apache-maven-3.9.9\conf\settings.xml" />
+      </MavenGeneralSettings>
+    </option>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0
+}</component>
+  <component name="ProjectId" id="37ahxzQlJLBijqdWcXdxz7PQgWl" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Gradle.构建 SpringBoot实现.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "Spring Boot.未命名.executor": "Run",
+    "git-widget-placeholder": "master",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/22264/AndroidStudioProjects/finance/MySQL收藏功能实现/SpringBoot实现",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "项目",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.2",
+    "settings.editor.selected.configurable": "reference.settingsdialog.project.gradle",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RunManager">
+    <configuration name="未命名" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.finance.FavoriteApplication" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-9823dce3aa75-a94e463ab2e7-intellij.indexing.shared.core-IU-243.26053.27" />
+        <option value="bundled-js-predefined-d6986cc7102b-1632447f56bf-JavaScript-IU-243.26053.27" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="应用程序级" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="默认任务">
+      <changelist id="2a48cf1f-e0a6-45a7-aa36-327d400e0024" name="更改" comment="" />
+      <created>1767147339962</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1767147339962</updated>
+      <workItem from="1767147341069" duration="1369000" />
+      <workItem from="1767148736243" duration="1575000" />
+      <workItem from="1767150337108" duration="122000" />
+      <workItem from="1767150466104" duration="799000" />
+      <workItem from="1767151282940" duration="2249000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

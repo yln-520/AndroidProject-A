@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: finance-api
+  
+  # 临时禁用数据库，用于测试应用能否启动
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+
+# 服务器配置
+server:
+  port: 8080
+  address: 0.0.0.0
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.finance: DEBUG
+    org.springframework.web: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

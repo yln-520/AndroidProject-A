@@ -22,6 +22,7 @@ import com.fenghaohao.a202305100107.finance.adapter.ImagePickerAdapter
 import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
 import com.fenghaohao.a202305100107.finance.data.model.ApiCreateItemRequest
 import com.fenghaohao.a202305100107.finance.data.network.RetrofitClient
+import com.fenghaohao.a202305100107.finance.data.repository.ItemRepository
 import com.fenghaohao.a202305100107.finance.databinding.ActivityPublishBinding
 import com.fenghaohao.a202305100107.finance.model.Item
 import com.fenghaohao.a202305100107.finance.utils.ImageCompressor
@@ -31,9 +32,6 @@ import com.fenghaohao.a202305100107.finance.utils.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 
 class PublishActivity : AppCompatActivity() {
@@ -44,6 +42,7 @@ class PublishActivity : AppCompatActivity() {
     private val categories = listOf("电子产品", "书籍资料", "生活用品", "运动器材", "服装配饰", "其他")
     private val database = AppDatabase.getDatabase(this)
     private val tokenManager = TokenManager.getInstance(this)
+    private lateinit var itemRepository: ItemRepository
     
     // 图片选择器
     private val imagePickerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -84,8 +83,9 @@ class PublishActivity : AppCompatActivity() {
             setupImagePicker()
             setupPublishButton()
             
-            // 初始化RetrofitClient
+            // 初始化RetrofitClient和ItemRepository
             RetrofitClient.init(this)
+            itemRepository = ItemRepository.getInstance(this)
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, "初始化失败: ${e.message}", Toast.LENGTH_LONG).show()
@@ -285,11 +285,10 @@ class PublishActivity : AppCompatActivity() {
                 val userInfo = tokenManager.getUserInfo()
                 val userId = userInfo["user_id"] ?: "unknown"
                 val username = userInfo["username"] ?: "用户"
-                val token = tokenManager.getToken()
                 
-                android.util.Log.d("PublishActivity", "发布商品: userId=$userId, username=$username, token=${token?.take(20)}...")
+                android.util.Log.d("PublishActivity", "发布商品: userId=$userId, username=$username")
                 
-                // 1. 先创建商品（不包含图片）
+                // 1. 创建商品请求
                 val createRequest = ApiCreateItemRequest(
                     title = title,
                     description = description,
@@ -302,83 +301,34 @@ class PublishActivity : AppCompatActivity() {
                     longitude = null
                 )
                 
-                var itemId: String? = null
-                try {
-                    android.util.Log.d("PublishActivity", "发送创建商品请求到服务器...")
-                    val createResponse = RetrofitClient.apiService.createItem(createRequest)
-                    if (createResponse.isSuccessful) {
-                        itemId = createResponse.body()?.id
-                        val createdItem = createResponse.body()
-                        android.util.Log.d("PublishActivity", "商品创建成功: itemId=$itemId, publisher.id=${createdItem?.publisher?.id}, publisher.username=${createdItem?.publisher?.username}")
-                    } else {
-                        android.util.Log.e("PublishActivity", "商品创建失败: code=${createResponse.code()}, message=${createResponse.message()}")
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("PublishActivity", "创建商品异常: ${e.message}", e)
-                    e.printStackTrace()
-                    // 网络失败，使用本地ID
-                }
-                
-                // 如果网络创建失败，使用本地ID
-                if (itemId == null) {
-                    itemId = System.currentTimeMillis().toString()
-                }
-                
-                // 2. 上传图片（如果有）
-                val imageUrls = mutableListOf<String>()
-                if (compressedImageFiles.isNotEmpty() && itemId != null) {
-                    try {
-                        val imageParts = compressedImageFiles.map { file ->
-                            val requestFile = file.asRequestBody("image/jpeg".toMediaTypeOrNull())
-                            MultipartBody.Part.createFormData("images", file.name, requestFile)
-                        }
-                        
-                        val uploadResponse = RetrofitClient.apiService.uploadItemImages(itemId, imageParts)
-                        if (uploadResponse.isSuccessful) {
-                            imageUrls.addAll(uploadResponse.body()?.images ?: emptyList())
-                        }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                        // 图片上传失败不影响主流程
-                    }
-                }
-                
-                // 3. 保存到本地数据库
-                val itemEntity = com.fenghaohao.a202305100107.finance.data.local.entity.ItemEntity(
-                    id = itemId,
-                    title = title,
-                    description = description,
-                    price = price,
-                    type = if (type == Item.ItemType.PRODUCT) "PRODUCT" else "LOST_FOUND",
-                    category = category,
-                    images = imageUrls,
-                    publisherId = userId,
-                    publisherName = username,
-                    publishTime = System.currentTimeMillis(),
-                    updateTime = System.currentTimeMillis(),
-                    contact = contact,
-                    location = if (location.isEmpty()) null else location,
-                    latitude = null,
-                    longitude = null,
-                    status = "ACTIVE",
-                    viewCount = 0,
-                    favoriteCount = 0,
-                    synced = itemId != null
+                // 2. 使用Repository发布商品（本地优先，后台同步）
+                val result = itemRepository.createItem(
+                    request = createRequest,
+                    userId = userId,
+                    username = username,
+                    imageFiles = compressedImageFiles
                 )
                 
-                withContext(Dispatchers.IO) {
-                    database.itemDao().insertItem(itemEntity)
+                if (result.isSuccess) {
+                    val itemId = result.getOrNull() ?: ""
+                    android.util.Log.d("PublishActivity", "商品发布成功: itemId=$itemId")
+                    
+                    // 3. 清理临时文件（ItemRepository已复制到持久化位置）
+                    compressedImageFiles.forEach { it.delete() }
+                    
+                    Toast.makeText(this@PublishActivity, "发布成功！正在同步到云端...", Toast.LENGTH_SHORT).show()
+                    
+                    // 延迟关闭，让用户看到成功提示
+                    binding.root.postDelayed({
+                        finish()
+                    }, 1000)
+                } else {
+                    val error = result.exceptionOrNull()
+                    android.util.Log.e("PublishActivity", "商品发布失败: ${error?.message}", error)
+                    Toast.makeText(this@PublishActivity, "发布失败: ${error?.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
+                    binding.btnPublish.isEnabled = true
+                    binding.btnPublish.text = "发布"
                 }
-                
-                // 4. 清理临时文件
-                compressedImageFiles.forEach { it.delete() }
-                
-                Toast.makeText(this@PublishActivity, "发布成功！", Toast.LENGTH_SHORT).show()
-                
-                // 延迟关闭，让用户看到成功提示
-                binding.root.postDelayed({
-                    finish()
-                }, 1000)
                 
             } catch (e: Exception) {
                 e.printStackTrace()

@@ -2,10 +2,14 @@ package com.fenghaohao.a202305100107.finance.ui.mine
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.fenghaohao.a202305100107.finance.R
 import com.fenghaohao.a202305100107.finance.adapter.ItemAdapter
 import com.fenghaohao.a202305100107.finance.data.local.database.AppDatabase
 import com.fenghaohao.a202305100107.finance.data.local.entity.ItemEntity
@@ -40,6 +44,125 @@ class MyItemsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener {
             finish()
+        }
+    }
+    
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.menu_my_items, menu)
+        return true
+    }
+    
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.menu_delete_test_data -> {
+                showDeleteTestDataDialog()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+    
+    /**
+     * 显示删除测试数据的确认对话框
+     */
+    private fun showDeleteTestDataDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("删除测试数据")
+            .setMessage("确定要删除所有本地测试数据吗？\n\n注意：此操作只会删除本地数据库中的数据，不会删除服务器上的数据。")
+            .setPositiveButton("删除") { _, _ ->
+                deleteTestData()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+    
+    /**
+     * 删除所有测试数据
+     */
+    private fun deleteTestData() {
+        lifecycleScope.launch {
+            try {
+                binding.progressBar.visibility = android.view.View.VISIBLE
+                
+                val userId = tokenManager.getUserInfo()["user_id"] ?: run {
+                    Toast.makeText(this@MyItemsActivity, "无法获取用户ID", Toast.LENGTH_SHORT).show()
+                    binding.progressBar.visibility = android.view.View.GONE
+                    return@launch
+                }
+                
+                val normalizedUserId = userId.removePrefix("mock_").removePrefix("user_")
+                
+                // 删除本地数据库中该用户发布的所有物品
+                val deletedCount = withContext(Dispatchers.IO) {
+                    // 先获取所有本地物品，找出需要删除的
+                    val allLocalItems = itemDao.getItems(limit = 1000, offset = 0)
+                    val itemsToDelete = allLocalItems.filter { entity ->
+                        val publisherNormalized = entity.publisherName?.removePrefix("mock_")?.removePrefix("user_") ?: ""
+                        entity.publisherId == userId ||
+                        entity.publisherId == "mock_$normalizedUserId" ||
+                        entity.publisherId == "user_$normalizedUserId" ||
+                        entity.publisherId == normalizedUserId ||
+                        entity.publisherName == userId ||
+                        entity.publisherName == "mock_$normalizedUserId" ||
+                        entity.publisherName == "user_$normalizedUserId" ||
+                        entity.publisherName == normalizedUserId ||
+                        publisherNormalized == normalizedUserId
+                    }
+                    
+                    android.util.Log.d("MyItemsActivity", "找到 ${itemsToDelete.size} 条需要删除的测试数据")
+                    
+                    // 删除找到的物品
+                    var count = 0
+                    itemsToDelete.forEach { item ->
+                        try {
+                            itemDao.deleteItemById(item.id)
+                            count++
+                            android.util.Log.d("MyItemsActivity", "已删除: ${item.title} (ID: ${item.id})")
+                        } catch (e: Exception) {
+                            android.util.Log.e("MyItemsActivity", "删除物品失败: ${item.id}, ${e.message}")
+                        }
+                    }
+                    
+                    // 同时尝试通过publisherId和publisherName批量删除（作为补充）
+                    val publisherNames = listOf(
+                        userId,
+                        "mock_$normalizedUserId",
+                        "user_$normalizedUserId",
+                        normalizedUserId
+                    )
+                    
+                    publisherNames.forEach { name ->
+                        try {
+                            itemDao.deleteItemsByPublisherName(name)
+                            itemDao.deleteItemsByPublisherId(name)
+                        } catch (e: Exception) {
+                            // 忽略错误，因为可能没有匹配的记录
+                        }
+                    }
+                    
+                    count
+                }
+                
+                binding.progressBar.visibility = android.view.View.GONE
+                
+                Toast.makeText(
+                    this@MyItemsActivity,
+                    "已删除 $deletedCount 条测试数据",
+                    Toast.LENGTH_SHORT
+                ).show()
+                
+                // 重新加载列表
+                loadMyItems()
+                
+            } catch (e: Exception) {
+                e.printStackTrace()
+                binding.progressBar.visibility = android.view.View.GONE
+                Toast.makeText(
+                    this@MyItemsActivity,
+                    "删除失败: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
     
@@ -112,15 +235,29 @@ class MyItemsActivity : AppCompatActivity() {
                     
                     android.util.Log.d("MyItemsActivity", "当前用户ID: $userId, normalizedUserId: $normalizedUserIdForServer, 找到 ${myItems.size} 条发布")
                     
+                    // 获取baseUrl用于拼接相对路径的图片URL
+                    val baseUrl = com.fenghaohao.a202305100107.finance.utils.NetworkConfigHelper.getBaseUrl(this@MyItemsActivity)
+                    
                     // 3. 转换为Item模型
                     val uiItems = myItems.map { apiItem ->
+                        // 过滤空字符串，取第一个有效的图片URL
+                        // 如果是相对路径（以/开头），拼接baseUrl
+                        val rawImageUrl = apiItem.images.firstOrNull { it.isNotBlank() }
+                        val imageUrl = if (rawImageUrl != null && rawImageUrl.startsWith("/")) {
+                            // 相对路径，拼接baseUrl
+                            val base = baseUrl.removeSuffix("/")
+                            "$base$rawImageUrl"
+                        } else {
+                            rawImageUrl
+                        }
+                        
                         Item(
                             id = apiItem.id,
                             title = apiItem.title,
                             description = apiItem.description,
                             price = apiItem.price,
                             type = if (apiItem.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                            imageUrl = apiItem.images.firstOrNull(),
+                            imageUrl = imageUrl,
                             publisher = apiItem.publisher.username,
                             publishTime = apiItem.publishTime ?: System.currentTimeMillis(),
                             contact = apiItem.contact ?: "",
@@ -149,13 +286,15 @@ class MyItemsActivity : AppCompatActivity() {
                         }
                         matches
                     }.map { entity ->
+                        // 过滤空字符串，取第一个有效的图片URL
+                        val imageUrl = entity.images.firstOrNull { it.isNotBlank() }
                         Item(
                             id = entity.id,
                             title = entity.title,
                             description = entity.description,
                             price = entity.price,
                             type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                            imageUrl = entity.images.firstOrNull(),
+                            imageUrl = imageUrl,
                             publisher = entity.publisherName ?: "未知",
                             publishTime = entity.publishTime,
                             contact = entity.contact,
@@ -215,13 +354,15 @@ class MyItemsActivity : AppCompatActivity() {
                             }
                             matches
                         }.map { entity ->
+                            // 过滤空字符串，取第一个有效的图片URL
+                            val imageUrl = entity.images.firstOrNull { it.isNotBlank() }
                             Item(
                                 id = entity.id,
                                 title = entity.title,
                                 description = entity.description,
                                 price = entity.price,
                                 type = if (entity.type == "PRODUCT") Item.ItemType.PRODUCT else Item.ItemType.LOST_FOUND,
-                                imageUrl = entity.images.firstOrNull(),
+                                imageUrl = imageUrl,
                                 publisher = entity.publisherName,
                                 publishTime = entity.publishTime,
                                 contact = entity.contact,

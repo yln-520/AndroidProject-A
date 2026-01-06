@@ -21,7 +21,7 @@ class FavoriteSyncWorker(
             val favoriteRepository = FavoriteRepository(database, applicationContext)
             
             // 同步所有未同步的收藏到云端
-            favoriteRepository.syncAllUnsyncedFavorites()
+            favoriteRepository.syncFavoritesToCloud()
             
             Result.success()
         } catch (e: Exception) {
@@ -30,6 +30,14 @@ class FavoriteSyncWorker(
         }
     }
 }
+
+
+
+
+
+
+
+
 
 
 

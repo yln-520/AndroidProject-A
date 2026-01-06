@@ -22,7 +22,7 @@ object RetrofitClient {
     // 动态获取BASE_URL
     private fun getBaseUrl(): String {
         return context?.let { NetworkConfigHelper.getBaseUrl(it) } 
-            ?: "http://192.168.155.190:8081/" // 默认地址（真机使用，如果context为null则使用此地址）
+            ?: "http://192.168.142.190:8081/" // 默认地址（真机使用，如果context为null则使用此地址）
     }
     
     fun init(context: android.content.Context) {
