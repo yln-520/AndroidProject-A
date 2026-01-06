@@ -15,56 +15,28 @@
 local.properties
 
 # Android Studio
+*.iml
+.gradle/
+local.properties
+.idea/
+*.hprof
 *.apk
 *.ap_
 *.aab
-*.dex
-*.class
-bin/
-gen/
-out/
-release/
 
-# Gradle
-.gradle/
-gradle-app.setting
-!gradle-wrapper.jar
-.gradletasknamecache
-
-# Android build
+# Build files
+build/
 app/build/
+*/build/
+
+# Cache
 app/caches/
 app/daemon/
-app/jdks/
-app/kotlin-profile/
-app/native/
 app/wrapper/
-
-# IntelliJ IDEA
-.idea/
-*.iws
-/out/
-
-# Eclipse
-.classpath
-.project
-.settings/
-
-# VS Code
-.vscode/
-
-# macOS
-.DS_Store
-
-# Windows
-Thumbs.db
-ehthumbs.db
-Desktop.ini
 
 # Logs
 *.log
 
-# Spring Boot
-MySQL/SpringBoot/build/
-MySQL/SpringBoot/.gradle/
-MySQL/SpringBoot/uploads/
+# OS
+.DS_Store
+Thumbs.db
